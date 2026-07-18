@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Benchmark · UnslothBench{% endblock %}
+
+{% block content %}
+<div class="stub">
+  <h1>🔬 Benchmark <span class="dim">— coming soon</span></h1>
+  <p>
+    This subsystem will run on-hardware performance measurements of catalogued
+    models: prompt-eval tok/s, generation tok/s, load time, and per-quant
+    comparisons on a fixed hardware target.
+  </p>
+  <p class="dim">
+    Storage: separate <code>data/benchmark.db</code> (one .db per subsystem,
+    by convention). UI placeholder is already wired up here.
+  </p>
+  <p class="dim">
+    Meanwhile, browse the <a href="/catalog" style="color: var(--accent);">catalog</a>.
+  </p>
+</div>
+{% endblock %}

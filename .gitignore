@@ -1,0 +1,38 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# Test / lint caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local DBs and runtime data — NEVER commit (may contain tokens, server IPs)
+data/*.db
+data/*.db-*
+data/*.sqlite*
+data/*.log
+
+# Secrets / env — NEVER commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.md
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store

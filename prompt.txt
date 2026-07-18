@@ -1,0 +1,63 @@
+# unslothbench — catalog of Unsloth models (for AI agents / LLMs)
+#
+# This file is a minimal, low-token brief you can include in an agent's context.
+# Full docs: see ./if_necessary_you_can_read_me/  Source: ./dont_read_me_src/
+
+WHAT IT DOES
+  Pulls the full list of `unsloth/*` models from HuggingFace (~1400 repos),
+  classifies each into categories (text / vlm / coding / agentic / ocr / audio
+  / image / embedding / multimodal), extracts params and per-quant sizes
+  (Q4_K_M, BF16, ...), and stores them in a local SQLite DB. A FastAPI + HTMX
+  web UI on top lets you filter the catalog by category, family, params size,
+  quant variant, and freshness. A built-in APScheduler job refreshes the whole
+  catalog once a day. A `benchmark` subsystem is stubbed for future on-hardware
+  measurements.
+
+HOW TO CALL
+  Web UI:    open  http://<host>:48231/catalog      (default page)
+             open  http://<host>:48231/benchmark    (stub)
+  Refresh:   POST   /catalog/refresh               (queues an async full crawl)
+             or run `unslothbench-crawl` inside the container for a blocking run
+  Tables:    GET /catalog/api/table?categories=agentic&max_age_days=90&sort=size_with_quant
+             (returns an HTML <tbody> fragment for HTMX; same params as the form)
+  Detail:    GET /catalog/model/unsloth/<name>     (overview + quick facts + README)
+
+OUTPUT (the catalog.db schema; rows are plain SQL)
+  models(id, name, repo_url, pipeline_tag, family, base_model, params_b,
+         size_bucket, arch, context_length, license, downloads, likes,
+         trending_score, gated, created_at, last_modified, first_seen_at,
+         last_seen_at, gone, gguf_total_bytes, raw_json)
+  quant_variants(model_id, quant, bits_per_param, est_bytes, file_path)
+  model_categories(model_id, category)
+  crawl_runs(id, started_at, finished_at, status, models_seen, models_added,
+             models_updated, models_gone, error)
+  model_readmes(model_id, readme_md, fetched_at, fetch_error)
+
+DEFAULT FILTERS (what /catalog/api/table returns with no query string)
+  - categories = ["agentic"]
+  - max_age_days = 90        (window via last_modified — HF list omits createdAt)
+  - sort = size_with_quant   (biggest by Q4_K_M first; falls back to MIN quant)
+
+FLAGS / ENV (docker-compose reads ./data, ./docker-compose.yml)
+  HOST_PORT (48231)          host port mapped to container's 8000
+  HF_TOKEN                  HuggingFace token (recommended; raises rate-limit)
+  CATALOG_REFRESH_CRON      5-field POSIX cron, UTC (default "0 3 * * *")
+  FETCH_SIZES               "1" → HEAD-probe real .gguf bytes (~7K reqs/crawl)
+  DATA_DIR                  where *.db lives (default ./data)
+
+IF unslothbench IS NOT INSTALLED
+  See ./read_me_if_it_is_not_installed/  (one-line install for humans, agents,
+  and Docker images). The container must already be running for normal use.
+
+NOTES FOR AGENTS
+  - Source is under ./dont_read_me_src/ — import paths are
+    `subsystems.catalog.*` and `web.*` (PYTHONPATH points there).
+  - The crawler is idempotent: full re-fetch + upsert every run; deletes are
+    captured by setting gone=1 on models not seen in the latest listing.
+  - README of each model is fetched lazily on first detail-page view and cached
+    in model_readmes; transient fetch errors are re-tried on next view.
+  - Categories are NOT mutually exclusive; "agentic" is a heuristic label
+    (known agent-capable families: Kimi-K2, gpt-oss, Ornith, GLM-4.5/4.6,
+    Qwen3-Coder/Instruct, DeepSeek-V3/V4, LFM2) — benchmark before relying.
+  - Quant sizes are theoretical (params_b * bits_per_param / 8); set
+    FETCH_SIZES=1 to replace them with real Content-Length from HF HEAD.

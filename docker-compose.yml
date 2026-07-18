@@ -1,0 +1,29 @@
+services:
+  unslothbench:
+    build: .
+    image: unslothbench:latest
+    container_name: unslothbench
+    restart: unless-stopped
+    ports:
+      # Host port 48231 — high non-conflicting port on the deploy host.
+      # Container always listens on 8000 internally.
+      - "${HOST_PORT:-48231}:8000"
+    volumes:
+      # Persist catalog.db across rebuilds / restarts
+      - ./data:/app/data
+    environment:
+      # HuggingFace token — recommended for the ~1400-model crawl.
+      # Read from host env or .env file (NEVER commit it).
+      HF_TOKEN: ${HF_TOKEN:-}
+      # Daily catalog refresh cron (default 03:00 UTC). 5-field POSIX cron.
+      CATALOG_REFRESH_CRON: ${CATALOG_REFRESH_CRON:-0 3 * * *}
+      # Set to 1 to HEAD-probe real .gguf file sizes (~7K requests/run).
+      FETCH_SIZES: ${FETCH_SIZES:-0}
+      DATA_DIR: /app/data
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/catalog', timeout=4).read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

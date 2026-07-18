@@ -1,0 +1,42 @@
+{% if rows %}
+  {% for r in rows %}
+    <tr>
+      <td class="name">
+        <a href="/catalog/model/{{ r.id }}">{{ r.name }}</a>
+        <a href="{{ r.repo_url }}" target="_blank" rel="noopener" class="repo-link" title="Open on HuggingFace ↗">↗</a><br>
+        <span class="repo">{{ r.id }}</span>
+        {% if r.gone %}<span class="gone"> [gone]</span>{% endif %}
+      </td>
+      <td class="dim">{{ r.family or '—' }}</td>
+      <td>
+        {% for c in r.categories %}
+          <span class="cat {{ c }}">{{ c }}</span>
+        {% endfor %}
+        {% if not r.categories %}<span class="dim">—</span>{% endif %}
+      </td>
+      <td class="num">{{ '%.1f'|format(r.params_b) if r.params_b is not none else '—' }}<span class="dim">B</span></td>
+      <td class="num">
+        {% set q4 = r.quant_variants | selectattr('quant', 'equalto', size_quant) | first %}
+        {% if q4 and q4.est_bytes %}
+          {{ '%.1f'|format(q4.est_bytes / 1e9) }} <span class="dim">GB</span>
+        {% elif r.gguf_total_bytes %}
+          {{ '%.1f'|format(r.gguf_total_bytes / 1e9) }} <span class="dim">GB*</span>
+        {% else %}
+          <span class="dim">—</span>
+        {% endif %}
+      </td>
+      <td class="num dim">{{ r.quant_variants | length }}</td>
+      <td class="num">{{ '{:,}'.format(r.downloads) }}</td>
+      <td class="num">{{ r.likes }}</td>
+      <td class="dim">{{ (r.created_at[:10] if r.created_at else '—') }}</td>
+    </tr>
+  {% endfor %}
+{% else %}
+  <tr><td colspan="9" class="empty">No models match the current filters.</td></tr>
+{% endif %}
+<script>
+  // Update the row counter
+  {% if total is defined %}
+    document.getElementById('row-count').textContent = '{{ total }} shown';
+  {% endif %}
+</script>

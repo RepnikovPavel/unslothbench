@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unslothbench"
+version = "0.1.0"
+description = "Unsloth model catalog & benchmarking monorepo"
+requires-python = ">=3.12"
+readme = "README.md"
+license = { text = "0BSD" }
+authors = [{ name = "Repnikov Pavel" }]
+dependencies = [
+    # Pinned exact versions — see requirements.txt for the full set used in containers.
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+unslothbench-web = "web.app:main"
+unslothbench-crawl = "subsystems.catalog.crawl:main"
+
+# Source lives under dont_read_me_src/ — added to sys.path at runtime via
+# PYTHONPATH (Dockerfile / dev shell). We do NOT install as a package on the
+# host; the container runs straight from source via uvicorn.
+[tool.setuptools]
+py-modules = []
+
+[tool.setuptools.packages.find]
+where = ["dont_read_me_src"]
+include = ["subsystems*", "web*"]
+
+[tool.setuptools.package-dir]
+"" = "dont_read_me_src"
+
+[tool.setuptools.package-data]
+"web" = ["templates/**/*.html", "static/*"]
+
+# Ruff defaults — matches the convention used in qwen3_l / qwen3_vl.
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.pytest.ini_options]
+testpaths = ["dont_read_me_src/subsystems/catalog/tests"]
+python_files = ["test_*.py"]
+# Tests import as `from subsystems.catalog import ...` — same as production code.
+pythonpath = ["dont_read_me_src"]

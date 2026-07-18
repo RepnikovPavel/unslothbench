@@ -1,0 +1,28 @@
+# Exclude from Docker build context to keep images lean.
+.git/
+.gitignore
+.github/
+data/*.db
+data/*.db-*
+data/*.sqlite*
+data/*.log
+.venv/
+venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.env
+.env.*
+*.pem
+*.key
+secrets.md
+# Tests are not needed at runtime.
+dont_read_me_src/**/tests/
+# Docs that the container doesn't need.
+if_necessary_you_can_read_me/
+read_me_if_it_is_not_installed/
+prompt.txt
+docker-compose.yml
+.dockerignore

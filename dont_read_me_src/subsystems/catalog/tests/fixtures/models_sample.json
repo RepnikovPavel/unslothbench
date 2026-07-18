@@ -1,0 +1,3320 @@
+{
+  "unsloth/Qwen3.6-27B-MTP-GGUF": {
+    "_id": "6a01d227e18ddca7a87f045b",
+    "id": "unsloth/Qwen3.6-27B-MTP-GGUF",
+    "private": false,
+    "pipeline_tag": "image-text-to-text",
+    "library_name": "transformers",
+    "tags": [
+      "transformers",
+      "gguf",
+      "unsloth",
+      "qwen",
+      "qwen3_5",
+      "image-text-to-text",
+      "base_model:Qwen/Qwen3.6-27B",
+      "base_model:quantized:Qwen/Qwen3.6-27B",
+      "license:apache-2.0",
+      "endpoints_compatible",
+      "region:us",
+      "imatrix",
+      "conversational"
+    ],
+    "downloads": 2900201,
+    "likes": 1121,
+    "modelId": "unsloth/Qwen3.6-27B-MTP-GGUF",
+    "author": "unsloth",
+    "sha": "5cb35eb3dcbf52dbce5f87dbc64df6aaffadcace",
+    "lastModified": "2026-05-26T08:45:52.000Z",
+    "gated": false,
+    "disabled": false,
+    "widgetData": [
+      {
+        "text": "Hi, what can you help me with?"
+      },
+      {
+        "text": "What is 84 * 3 / 2?"
+      },
+      {
+        "text": "Tell me an interesting fact about the universe!"
+      },
+      {
+        "text": "Explain quantum computing in simple terms."
+      }
+    ],
+    "model-index": null,
+    "config": {},
+    "cardData": {
+      "library_name": "transformers",
+      "license": "apache-2.0",
+      "license_link": "https://huggingface.co/Qwen/Qwen3.6-27B/blob/main/LICENSE",
+      "pipeline_tag": "image-text-to-text",
+      "base_model": [
+        "Qwen/Qwen3.6-27B"
+      ],
+      "tags": [
+        "unsloth",
+        "qwen",
+        "qwen3_5"
+      ]
+    },
+    "transformersInfo": {
+      "auto_model": "AutoModel"
+    },
+    "gguf": {
+      "total": 27320697856,
+      "architecture": "qwen35",
+      "context_length": 262144,
+      "quantize_imatrix_file": "Qwen3.6-27B-GGUF/imatrix_unsloth.gguf",
+      "chat_template": "{%- set image_count = namespace(value=0) %}\n{%- set video_count = namespace(value=0) %}\n{%- macro render_content(content, do_vision_count, is_system_content=false) %}\n    {%- if content is string %}\n        {{- content }}\n    {%- elif content is iterable and content is not mapping %}\n        {%- for item in content %}\n            {%- if 'image' in item or 'image_url' in item or item.type == 'image' %}\n                {%- if is_system_content %}\n                    {{- raise_exception('System message cannot contain images.') }}\n                {%- endif %}\n                {%- if do_vision_count %}\n                    {%- set image_count.value = image_count.value + 1 %}\n                {%- endif %}\n                {%- if add_vision_id %}\n                    {{- 'Picture ' ~ image_count.value ~ ': ' }}\n                {%- endif %}\n                {{- '<|vision_start|><|image_pad|><|vision_end|>' }}\n            {%- elif 'video' in item or item.type == 'video' %}\n                {%- if is_system_content %}\n                    {{- raise_exception('System message cannot contain videos.') }}\n                {%- endif %}\n                {%- if do_vision_count %}\n                    {%- set video_count.value = video_count.value + 1 %}\n                {%- endif %}\n                {%- if add_vision_id %}\n                    {{- 'Video ' ~ video_count.value ~ ': ' }}\n                {%- endif %}\n                {{- '<|vision_start|><|video_pad|><|vision_end|>' }}\n            {%- elif 'text' in item %}\n                {{- item.text }}\n            {%- else %}\n                {{- raise_exception('Unexpected item type in content.') }}\n            {%- endif %}\n        {%- endfor %}\n    {%- elif content is none or content is undefined %}\n        {{- '' }}\n    {%- else %}\n        {{- raise_exception('Unexpected content type.') }}\n    {%- endif %}\n{%- endmacro %}\n{%- if not messages %}\n    {{- raise_exception('No messages provided.') }}\n{%- endif %}\n{%- set num_sys = 0 %}\n{%- set merged_system = '' %}\n{%- if messages[0].role == 'system' or messages[0].role == 'developer' %}\n    {%- set first = render_content(messages[0].content, false, true)|trim %}\n    {%- if messages|length > 1 and (messages[1].role == 'system' or messages[1].role == 'developer') %}\n        {%- set second = render_content(messages[1].content, false, true)|trim %}\n        {%- set merged_system = first + '\\n' + second %}\n        {%- set num_sys = 2 %}\n    {%- else %}\n        {%- set merged_system = first %}\n        {%- set num_sys = 1 %}\n    {%- endif %}\n{%- endif %}\n{%- if tools and tools is iterable and tools is not mapping %}\n    {{- '<|im_start|>system\\n' }}\n    {{- \"# Tools\\n\\nYou have access to the following functions:\\n\\n<tools>\" }}\n    {%- for tool in tools %}\n        {{- \"\\n\" }}\n        {{- tool | tojson }}\n    {%- endfor %}\n    {{- \"\\n</tools>\" }}\n    {{- '\\n\\nIf you choose to call a function ONLY reply in the following format with NO suffix:\\n\\n<tool_call>\\n<function=example_function_name>\\n<parameter=example_parameter_1>\\nvalue_1\\n</parameter>\\n<parameter=example_parameter_2>\\nThis is the value for the second parameter\\nthat can span\\nmultiple lines\\n</parameter>\\n</function>\\n</tool_call>\\n\\n<IMPORTANT>\\nReminder:\\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\\n- Required parameters MUST be specified\\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\\n</IMPORTANT>' }}\n    {%- if merged_system %}\n        {{- '\\n\\n' + merged_system }}\n    {%- endif %}\n    {{- '<|im_end|>\\n' }}\n{%- else %}\n    {%- if merged_system %}\n        {{- '<|im_start|>system\\n' + merged_system + '<|im_end|>\\n' }}\n    {%- endif %}\n{%- endif %}\n{%- set ns = namespace(multi_step_tool=true, last_query_index=messages|length - 1) %}\n{%- for message in messages[::-1] %}\n    {%- set index = (messages|length - 1) - loop.index0 %}\n    {%- if ns.multi_step_tool and message.role == \"user\" %}\n        {%- set content = render_content(message.content, false)|trim %}\n        {%- if not(content.startswith('<tool_response>') and content.endswith('</tool_response>')) %}\n            {%- set ns.multi_step_tool = false %}\n            {%- set ns.last_query_index = index %}\n        {%- endif %}\n    {%- endif %}\n{%- endfor %}\n{%- for message in messages %}\n    {%- if loop.index0 >= num_sys and message.role != \"system\" and message.role != \"developer\" %}\n    {%- set content = render_content(message.content, true)|trim %}\n    {%- if message.role == \"user\" %}\n        {{- '<|im_start|>' + message.role + '\\n' + content + '<|im_end|>' + '\\n' }}\n    {%- elif message.role == \"assistant\" %}\n        {%- set reasoning_content = '' %}\n        {%- if message.reasoning_content is string %}\n            {%- set reasoning_content = message.reasoning_content %}\n        {%- else %}\n            {%- if '</think>' in content %}\n                {%- set reasoning_content = content.split('</think>')[0].rstrip('\\n').split('<think>')[-1].lstrip('\\n') %}\n                {%- set content = content.split('</think>')[-1].lstrip('\\n') %}\n            {%- endif %}\n        {%- endif %}\n        {%- set reasoning_content = reasoning_content|trim %}\n        {%- if (preserve_thinking is defined and preserve_thinking is true) or (loop.index0 > ns.last_query_index) %}\n            {{- '<|im_start|>' + message.role + '\\n<think>\\n' + reasoning_content + '\\n</think>\\n\\n' + content }}\n        {%- else %}\n            {{- '<|im_start|>' + message.role + '\\n' + content }}\n        {%- endif %}\n        {%- if message.tool_calls and message.tool_calls is iterable and message.tool_calls is not mapping %}\n            {%- for tool_call in message.tool_calls %}\n                {%- if tool_call.function is defined %}\n                    {%- set tool_call = tool_call.function %}\n                {%- endif %}\n                {%- if loop.first %}\n                    {%- if content|trim %}\n                        {{- '\\n\\n<tool_call>\\n<function=' + tool_call.name + '>\\n' }}\n                    {%- else %}\n                        {{- '<tool_call>\\n<function=' + tool_call.name + '>\\n' }}\n                    {%- endif %}\n                {%- else %}\n                    {{- '\\n<tool_call>\\n<function=' + tool_call.name + '>\\n' }}\n                {%- endif %}\n                {%- if tool_call.arguments is mapping %}\n                    {%- for args_name in tool_call.arguments %}\n                        {%- set args_value = tool_call.arguments[args_name] %}\n                        {{- '<parameter=' + args_name + '>\\n' }}\n                        {%- set args_value = args_value | tojson | safe if args_value is mapping or (args_value is sequence and args_value is not string) else args_value | string %}\n                        {{- args_value }}\n                        {{- '\\n</parameter>\\n' }}\n                    {%- endfor %}\n                {%- endif %}\n                {{- '</function>\\n</tool_call>' }}\n            {%- endfor %}\n        {%- endif %}\n        {{- '<|im_end|>\\n' }}\n    {%- elif message.role == \"tool\" %}\n        {%- if loop.previtem and loop.previtem.role != \"tool\" %}\n            {{- '<|im_start|>user' }}\n        {%- endif %}\n        {{- '\\n<tool_response>\\n' }}\n        {{- content }}\n        {{- '\\n</tool_response>' }}\n        {%- if not loop.last and loop.nextitem.role != \"tool\" %}\n            {{- '<|im_end|>\\n' }}\n        {%- elif loop.last %}\n            {{- '<|im_end|>\\n' }}\n        {%- endif %}\n    {%- endif %}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- '<|im_start|>assistant\\n' }}\n    {%- if enable_thinking is defined and enable_thinking is false %}\n        {{- '<think>\\n\\n</think>\\n\\n' }}\n    {%- else %}\n        {{- '<think>\\n' }}\n    {%- endif %}\n{%- endif %}\n{#- Unsloth fixes - developer role, tool calling #}",
+      "bos_token": "<|endoftext|>",
+      "eos_token": "<|im_end|>",
+      "totalFileSize": 16337626240
+    },
+    "siblings": [
+      {
+        "rfilename": ".gitattributes"
+      },
+      {
+        "rfilename": "BF16/Qwen3.6-27B-BF16-00001-of-00002.gguf"
+      },
+      {
+        "rfilename": "BF16/Qwen3.6-27B-BF16-00002-of-00002.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-IQ4_NL.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-IQ4_XS.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-Q3_K_M.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-Q3_K_S.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-Q4_0.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-Q4_1.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-Q4_K_M.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-Q4_K_S.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-Q5_K_M.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-Q5_K_S.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-Q6_K.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-Q8_0.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-UD-IQ2_M.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-UD-IQ2_XXS.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-UD-IQ3_XXS.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-UD-Q2_K_XL.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-UD-Q3_K_XL.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-UD-Q4_K_XL.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-UD-Q5_K_XL.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-UD-Q6_K_XL.gguf"
+      },
+      {
+        "rfilename": "Qwen3.6-27B-UD-Q8_K_XL.gguf"
+      },
+      {
+        "rfilename": "README.md"
+      },
+      {
+        "rfilename": "imatrix_unsloth.gguf_file"
+      },
+      {
+        "rfilename": "mmproj-BF16.gguf"
+      },
+      {
+        "rfilename": "mmproj-F16.gguf"
+      },
+      {
+        "rfilename": "mmproj-F32.gguf"
+      }
+    ],
+    "spaces": [
+      "seanpedrickcase/document_redaction",
+      "build-small-hackathon/noticecheck",
+      "build-small-hackathon/pakistan-notice-helper",
+      "seanpedrickcase/document_redaction_vlm",
+      "xigoodone/llamacpp-monitor",
+      "seanpedrickcase/agentic_document_redaction"
+    ],
+    "createdAt": "2026-05-11T12:57:11.000Z",
+    "usedStorage": 1233672591968
+  },
+  "unsloth/gemma-3-27b-it-GGUF": {
+    "_id": "67d15ebf10a3c2d2b5ec914f",
+    "id": "unsloth/gemma-3-27b-it-GGUF",
+    "private": false,
+    "pipeline_tag": "image-text-to-text",
+    "library_name": "transformers",
+    "tags": [
+      "transformers",
+      "gguf",
+      "gemma3",
+      "image-text-to-text",
+      "unsloth",
+      "gemma",
+      "google",
+      "en",
+      "arxiv:1905.07830",
+      "arxiv:1905.10044",
+      "arxiv:1911.11641",
+      "arxiv:1904.09728",
+      "arxiv:1705.03551",
+      "arxiv:1911.01547",
+      "arxiv:1907.10641",
+      "arxiv:1903.00161",
+      "arxiv:2009.03300",
+      "arxiv:2304.06364",
+      "arxiv:2103.03874",
+      "arxiv:2110.14168",
+      "arxiv:2311.12022",
+      "arxiv:2108.07732",
+      "arxiv:2107.03374",
+      "arxiv:2210.03057",
+      "arxiv:2106.03193",
+      "arxiv:1910.11856",
+      "arxiv:2502.12404",
+      "arxiv:2502.21228",
+      "arxiv:2404.16816",
+      "arxiv:2104.12756",
+      "arxiv:2311.16502",
+      "arxiv:2203.10244",
+      "arxiv:2404.12390",
+      "arxiv:1810.12440",
+      "arxiv:1908.02660",
+      "arxiv:2312.11805",
+      "base_model:google/gemma-3-27b-it",
+      "base_model:quantized:google/gemma-3-27b-it",
+      "license:gemma",
+      "endpoints_compatible",
+      "region:us",
+      "imatrix",
+      "conversational"
+    ],
+    "downloads": 14312,
+    "likes": 207,
+    "modelId": "unsloth/gemma-3-27b-it-GGUF",
+    "author": "unsloth",
+    "sha": "7cd0121f2530b00e42c4df952d4cad4418c0b3c1",
+    "lastModified": "2025-08-14T19:58:58.000Z",
+    "gated": false,
+    "disabled": false,
+    "widgetData": [
+      {
+        "text": "Hi, what can you help me with?"
+      },
+      {
+        "text": "What is 84 * 3 / 2?"
+      },
+      {
+        "text": "Tell me an interesting fact about the universe!"
+      },
+      {
+        "text": "Explain quantum computing in simple terms."
+      }
+    ],
+    "model-index": null,
+    "config": {
+      "architectures": [
+        "Gemma3ForConditionalGeneration"
+      ],
+      "model_type": "gemma3"
+    },
+    "cardData": {
+      "base_model": "google/gemma-3-27b-it",
+      "language": [
+        "en"
+      ],
+      "library_name": "transformers",
+      "license": "gemma",
+      "tags": [
+        "unsloth",
+        "transformers",
+        "gemma3",
+        "gemma",
+        "google"
+      ]
+    },
+    "transformersInfo": {
+      "auto_model": "AutoModelForMultimodalLM",
+      "pipeline_tag": "image-text-to-text",
+      "processor": "AutoProcessor"
+    },
+    "gguf": {
+      "total": 27009346304,
+      "architecture": "gemma3",
+      "context_length": 131072,
+      "quantize_imatrix_file": "gemma-3-27b-it-GGUF/imatrix_unsloth.dat",
+      "chat_template": "{{ bos_token }}\n{%- if messages[0]['role'] == 'system' -%}\n    {%- if messages[0]['content'] is string -%}\n        {%- set first_user_prefix = messages[0]['content'] + '\n\n' -%}\n    {%- else -%}\n        {%- set first_user_prefix = messages[0]['content'][0]['text'] + '\n\n' -%}\n    {%- endif -%}\n    {%- set loop_messages = messages[1:] -%}\n{%- else -%}\n    {%- set first_user_prefix = \"\" -%}\n    {%- set loop_messages = messages -%}\n{%- endif -%}\n{%- for message in loop_messages -%}\n    {%- if (message['role'] == 'user') != (loop.index0 % 2 == 0) -%}\n        {{ raise_exception(\"Conversation roles must alternate user/assistant/user/assistant/...\") }}\n    {%- endif -%}\n    {%- if (message['role'] == 'assistant') -%}\n        {%- set role = \"model\" -%}\n    {%- else -%}\n        {%- set role = message['role'] -%}\n    {%- endif -%}\n    {{ '<start_of_turn>' + role + '\n' + (first_user_prefix if loop.first else \"\") }}\n    {%- if message['content'] is string -%}\n        {{ message['content'] | trim }}\n    {%- elif message['content'] is iterable -%}\n        {%- for item in message['content'] -%}\n            {%- if item['type'] == 'image' -%}\n                {{ '<start_of_image>' }}\n            {%- elif item['type'] == 'text' -%}\n                {{ item['text'] | trim }}\n            {%- endif -%}\n        {%- endfor -%}\n    {%- else -%}\n        {{ raise_exception(\"Invalid content type\") }}\n    {%- endif -%}\n    {{ '<end_of_turn>\n' }}\n{%- endfor -%}\n{%- if add_generation_prompt -%}\n    {{'<start_of_turn>model\n'}}\n{%- endif -%}\n",
+      "bos_token": "<bos>",
+      "eos_token": "<end_of_turn>",
+      "totalFileSize": 15567396576
+    },
+    "siblings": [
+      {
+        "rfilename": ".gitattributes"
+      },
+      {
+        "rfilename": "BF16/gemma-3-27b-it-BF16-00001-of-00002.gguf"
+      },
+      {
+        "rfilename": "BF16/gemma-3-27b-it-BF16-00002-of-00002.gguf"
+      },
+      {
+        "rfilename": "README.md"
+      },
+      {
+        "rfilename": "config.json"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-IQ4_NL.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-IQ4_XS.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-Q2_K.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-Q2_K_L.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-Q3_K_M.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-Q3_K_S.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-Q4_0.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-Q4_1.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-Q4_K_M.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-Q4_K_S.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-Q5_K_M.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-Q5_K_S.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-Q6_K.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-Q8_0.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-UD-IQ1_M.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-UD-IQ1_S.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-UD-IQ2_M.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-UD-IQ2_XXS.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-UD-IQ3_XXS.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-UD-Q2_K_XL.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-UD-Q3_K_XL.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-UD-Q4_K_XL.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-UD-Q5_K_XL.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-UD-Q6_K_XL.gguf"
+      },
+      {
+        "rfilename": "gemma-3-27b-it-UD-Q8_K_XL.gguf"
+      },
+      {
+        "rfilename": "imatrix_unsloth.dat"
+      },
+      {
+        "rfilename": "mmproj-BF16.gguf"
+      },
+      {
+        "rfilename": "mmproj-F16.gguf"
+      },
+      {
+        "rfilename": "mmproj-F32.gguf"
+      },
+      {
+        "rfilename": "params"
+      },
+      {
+        "rfilename": "template"
+      }
+    ],
+    "spaces": [],
+    "createdAt": "2025-03-12T10:15:27.000Z",
+    "usedStorage": 2535753997076
+  },
+  "unsloth/gemma-3-12b-it-GGUF": {
+    "_id": "67d16324ef97b57c89dc25b1",
+    "id": "unsloth/gemma-3-12b-it-GGUF",
+    "private": false,
+    "pipeline_tag": "image-text-to-text",
+    "library_name": "transformers",
+    "tags": [
+      "transformers",
+      "gguf",
+      "gemma3",
+      "image-text-to-text",
+      "unsloth",
+      "gemma",
+      "google",
+      "en",
+      "arxiv:1905.07830",
+      "arxiv:1905.10044",
+      "arxiv:1911.11641",
+      "arxiv:1904.09728",
+      "arxiv:1705.03551",
+      "arxiv:1911.01547",
+      "arxiv:1907.10641",
+      "arxiv:1903.00161",
+      "arxiv:2009.03300",
+      "arxiv:2304.06364",
+      "arxiv:2103.03874",
+      "arxiv:2110.14168",
+      "arxiv:2311.12022",
+      "arxiv:2108.07732",
+      "arxiv:2107.03374",
+      "arxiv:2210.03057",
+      "arxiv:2106.03193",
+      "arxiv:1910.11856",
+      "arxiv:2502.12404",
+      "arxiv:2502.21228",
+      "arxiv:2404.16816",
+      "arxiv:2104.12756",
+      "arxiv:2311.16502",
+      "arxiv:2203.10244",
+      "arxiv:2404.12390",
+      "arxiv:1810.12440",
+      "arxiv:1908.02660",
+      "arxiv:2312.11805",
+      "base_model:google/gemma-3-12b-it",
+      "base_model:quantized:google/gemma-3-12b-it",
+      "license:gemma",
+      "endpoints_compatible",
+      "region:us",
+      "conversational"
+    ],
+    "downloads": 85883,
+    "likes": 191,
+    "modelId": "unsloth/gemma-3-12b-it-GGUF",
+    "author": "unsloth",
+    "sha": "d15e4c7dc21dc55d56bf8549db57a71ad8a2a35d",
+    "lastModified": "2025-08-14T19:58:38.000Z",
+    "gated": false,
+    "disabled": false,
+    "widgetData": [
+      {
+        "text": "Hi, what can you help me with?"
+      },
+      {
+        "text": "What is 84 * 3 / 2?"
+      },
+      {
+        "text": "Tell me an interesting fact about the universe!"
+      },
+      {
+        "text": "Explain quantum computing in simple terms."
+      }
+    ],
+    "model-index": null,
+    "config": {
+      "architectures": [
+        "Gemma3ForConditionalGeneration"
+      ],
+      "model_type": "gemma3"
+    },
+    "cardData": {
+      "base_model": "google/gemma-3-12b-it",
+      "language": [
+        "en"
+      ],
+      "library_name": "transformers",
+      "license": "gemma",
+      "tags": [
+        "unsloth",
+        "transformers",
+        "gemma3",
+        "gemma",
+        "google"
+      ]
+    },
+    "transformersInfo": {
+      "auto_model": "AutoModelForMultimodalLM",
+      "pipeline_tag": "image-text-to-text",
+      "processor": "AutoProcessor"
+    },
+    "gguf": {
+      "total": 11766034176,
+      "architecture": "gemma3",
+      "context_length": 131072,
+      "chat_template": "{{ bos_token }}\n{%- if messages[0]['role'] == 'system' -%}\n    {%- if messages[0]['content'] is string -%}\n        {%- set first_user_prefix = messages[0]['content'] + '\n\n' -%}\n    {%- else -%}\n        {%- set first_user_prefix = messages[0]['content'][0]['text'] + '\n\n' -%}\n    {%- endif -%}\n    {%- set loop_messages = messages[1:] -%}\n{%- else -%}\n    {%- set first_user_prefix = \"\" -%}\n    {%- set loop_messages = messages -%}\n{%- endif -%}\n{%- for message in loop_messages -%}\n    {%- if (message['role'] == 'user') != (loop.index0 % 2 == 0) -%}\n        {{ raise_exception(\"Conversation roles must alternate user/assistant/user/assistant/...\") }}\n    {%- endif -%}\n    {%- if (message['role'] == 'assistant') -%}\n        {%- set role = \"model\" -%}\n    {%- else -%}\n        {%- set role = message['role'] -%}\n    {%- endif -%}\n    {{ '<start_of_turn>' + role + '\n' + (first_user_prefix if loop.first else \"\") }}\n    {%- if message['content'] is string -%}\n        {{ message['content'] | trim }}\n    {%- elif message['content'] is iterable -%}\n        {%- for item in message['content'] -%}\n            {%- if item['type'] == 'image' -%}\n                {{ '<start_of_image>' }}\n            {%- elif item['type'] == 'text' -%}\n                {{ item['text'] | trim }}\n            {%- endif -%}\n        {%- endfor -%}\n    {%- else -%}\n        {{ raise_exception(\"Invalid content type\") }}\n    {%- endif -%}\n    {{ '<end_of_turn>\n' }}\n{%- endfor -%}\n{%- if add_generation_prompt -%}\n    {{'<start_of_turn>model\n'}}\n{%- endif -%}\n",
+      "bos_token": "<bos>",
+      "eos_token": "<end_of_turn>",
+      "totalFileSize": 23540151520
+    },
+    "siblings": [
+      {
+        "rfilename": ".gitattributes"
+      },
+      {
+        "rfilename": "README.md"
+      },
+      {
+        "rfilename": "config.json"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-BF16.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-IQ4_NL.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-IQ4_XS.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-Q2_K.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-Q2_K_L.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-Q3_K_M.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-Q3_K_S.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-Q4_0.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-Q4_1.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-Q4_K_M.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-Q4_K_S.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-Q5_K_M.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-Q5_K_S.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-Q6_K.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-Q8_0.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-UD-IQ1_M.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-UD-IQ1_S.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-UD-IQ2_M.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-UD-IQ2_XXS.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-UD-IQ3_XXS.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-UD-Q2_K_XL.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-UD-Q3_K_XL.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-UD-Q4_K_XL.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-UD-Q5_K_XL.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-UD-Q6_K_XL.gguf"
+      },
+      {
+        "rfilename": "gemma-3-12b-it-UD-Q8_K_XL.gguf"
+      },
+      {
+        "rfilename": "imatrix_unsloth.dat"
+      },
+      {
+        "rfilename": "mmproj-BF16.gguf"
+      },
+      {
+        "rfilename": "mmproj-F16.gguf"
+      },
+      {
+        "rfilename": "mmproj-F32.gguf"
+      },
+      {
+        "rfilename": "params"
+      },
+      {
+        "rfilename": "template"
+      }
+    ],
+    "spaces": [
+      "seanpedrickcase/llm_topic_modelling",
+      "kashafnaseer2007/ltx-video-generator"
+    ],
+    "createdAt": "2025-03-12T10:34:12.000Z",
+    "usedStorage": 1138158636202
+  },
+  "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF": {
+    "_id": "688b451a53e70a07b0669a7c",
+    "id": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+    "private": false,
+    "pipeline_tag": "text-generation",
+    "library_name": "transformers",
+    "tags": [
+      "transformers",
+      "gguf",
+      "unsloth",
+      "qwen3",
+      "qwen",
+      "text-generation",
+      "arxiv:2505.09388",
+      "base_model:Qwen/Qwen3-Coder-30B-A3B-Instruct",
+      "base_model:quantized:Qwen/Qwen3-Coder-30B-A3B-Instruct",
+      "license:apache-2.0",
+      "endpoints_compatible",
+      "region:us",
+      "imatrix",
+      "conversational"
+    ],
+    "downloads": 321298,
+    "likes": 809,
+    "modelId": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+    "author": "unsloth",
+    "sha": "b17cb02dd882d5b6ab62fc777ad2995f19668350",
+    "lastModified": "2026-01-30T06:29:38.000Z",
+    "gated": false,
+    "disabled": false,
+    "widgetData": [
+      {
+        "text": "Hi, what can you help me with?"
+      },
+      {
+        "text": "What is 84 * 3 / 2?"
+      },
+      {
+        "text": "Tell me an interesting fact about the universe!"
+      },
+      {
+        "text": "Explain quantum computing in simple terms."
+      }
+    ],
+    "model-index": null,
+    "config": {},
+    "cardData": {
+      "tags": [
+        "unsloth",
+        "qwen3",
+        "qwen"
+      ],
+      "base_model": [
+        "Qwen/Qwen3-Coder-30B-A3B-Instruct"
+      ],
+      "library_name": "transformers",
+      "license": "apache-2.0",
+      "license_link": "https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct/blob/main/LICENSE",
+      "pipeline_tag": "text-generation"
+    },
+    "transformersInfo": {
+      "auto_model": "AutoModel"
+    },
+    "gguf": {
+      "total": 30532122624,
+      "architecture": "qwen3moe",
+      "context_length": 262144,
+      "quantize_imatrix_file": "Qwen3-Coder-30B-A3B-Instruct-GGUF/imatrix_unsloth.gguf",
+      "chat_template": "{# Copyright 2025-present Unsloth. Apache 2.0 License. Unsloth Chat template fixes #}\n{% macro render_item_list(item_list, tag_name='required') %}\n    {%- if item_list is defined and item_list is iterable and item_list | length > 0 %}\n        {%- if tag_name %}{{- '\\n<' ~ tag_name ~ '>' -}}{% endif %}\n            {{- '[' }}\n                {%- for item in item_list -%}\n                    {%- if loop.index > 1 %}{{- \", \"}}{% endif -%}\n                    {%- if item is string -%}\n                        {{ \"`\" ~ item ~ \"`\" }}\n                    {%- else -%}\n                        {{ item }}\n                    {%- endif -%}\n                {%- endfor -%}\n            {{- ']' }}\n        {%- if tag_name %}{{- '</' ~ tag_name ~ '>' -}}{% endif %}\n    {%- endif %}\n{% endmacro %}\n\n{%- if messages[0][\"role\"] == \"system\" %}\n    {%- set system_message = messages[0][\"content\"] %}\n    {%- set loop_messages = messages[1:] %}\n{%- else %}\n    {%- set loop_messages = messages %}\n{%- endif %}\n\n{%- if not tools is defined %}\n    {%- set tools = [] %}\n{%- endif %}\n\n{%- if system_message is defined %}\n    {{- \"<|im_start|>system\\n\" + system_message }}\n{%- else %}\n    {%- if tools is iterable and tools | length > 0 %}\n        {{- \"<|im_start|>system\\nYou are Qwen, a helpful AI assistant that can interact with a computer to solve tasks.\" }}\n    {%- endif %}\n{%- endif %}\n{%- if tools is iterable and tools | length > 0 %}\n    {{- \"\\n\\nYou have access to the following functions:\\n\\n\" }}\n    {{- \"<tools>\" }}\n    {%- for tool in tools %}\n        {%- if tool.function is defined %}\n            {%- set tool = tool.function %}\n        {%- endif %}\n        {{- \"\\n<function>\\n<name>\" ~ tool.name ~ \"</name>\" }}\n        {{- '\\n<description>' ~ (tool.description | trim) ~ '</description>' }}\n        {{- '\\n<parameters>' }}\n        {%- for param_name, param_fields in tool.parameters.properties|items %}\n            {{- '\\n<parameter>' }}\n            {{- '\\n<name>' ~ param_name ~ '</name>' }}\n            {%- if param_fields.type is defined %}\n                {{- '\\n<type>' ~ (param_fields.type | string) ~ '</type>' }}\n            {%- endif %}\n            {%- if param_fields.description is defined %}\n                {{- '\\n<description>' ~ (param_fields.description | trim) ~ '</description>' }}\n            {%- endif %}\n            {{- render_item_list(param_fields.enum, 'enum') }}\n            {%- set handled_keys = ['type', 'description', 'enum', 'required'] %}\n            {%- for json_key, json_value in param_fields|items %}\n                {%- if json_key not in handled_keys %}\n                    {%- set normed_json_key = json_key|string %}\n                    {%- if json_value is mapping %}\n                        {{- '\\n<' ~ normed_json_key ~ '>' ~ (json_value | tojson | safe) ~ '</' ~ normed_json_key ~ '>' }}\n                    {%- else %}\n                        {{- '\\n<' ~ normed_json_key ~ '>' ~ (json_value | string) ~ '</' ~ normed_json_key ~ '>' }}\n                    {%- endif %}\n                {%- endif %}\n            {%- endfor %}\n            {{- render_item_list(param_fields.required, 'required') }}\n            {{- '\\n</parameter>' }}\n        {%- endfor %}\n        {{- render_item_list(tool.parameters.required, 'required') }}\n        {{- '\\n</parameters>' }}\n        {%- if tool.return is defined %}\n            {%- if tool.return is mapping %}\n                {{- '\\n<return>' ~ (tool.return | tojson | safe) ~ '</return>' }}\n            {%- else %}\n                {{- '\\n<return>' ~ (tool.return | string) ~ '</return>' }}\n            {%- endif %}\n        {%- endif %}\n        {{- '\\n</function>' }}\n    {%- endfor %}\n    {{- \"\\n</tools>\" }}\n    {{- '\\n\\nIf you choose to call a function ONLY reply in the following format with NO suffix:\\n\\n<tool_call>\\n<function=example_function_name>\\n<parameter=example_parameter_1>\\nvalue_1\\n</parameter>\\n<parameter=example_parameter_2>\\nThis is the value for the second parameter\\nthat can span\\nmultiple lines\\n</parameter>\\n</function>\\n</tool_call>\\n\\n<IMPORTANT>\\nReminder:\\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\\n- Required parameters MUST be specified\\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\\n</IMPORTANT>' }}\n{%- endif %}\n{%- if system_message is defined %}\n    {{- '<|im_end|>\\n' }}\n{%- else %}\n    {%- if tools is iterable and tools | length > 0 %}\n        {{- '<|im_end|>\\n' }}\n    {%- endif %}\n{%- endif %}\n{%- for message in loop_messages %}\n    {%- if message.role == \"assistant\" and message.tool_calls is defined and message.tool_calls is iterable and message.tool_calls | length > 0 %}\n        {{- '<|im_start|>' + message.role }}\n        {%- if message.content is defined and message.content is string and message.content | trim | length > 0 %}\n            {{- '\\n' + message.content | trim + '\\n' }}\n        {%- endif %}\n        {%- for tool_call in message.tool_calls %}\n            {%- if tool_call.function is defined %}\n                {%- set tool_call = tool_call.function %}\n            {%- endif %}\n            {{- '\\n<tool_call>\\n<function=' + tool_call.name + '>\\n' }}\n            {%- if tool_call.arguments is defined %}\n                {%- for args_name, args_value in tool_call.arguments|items %}\n                    {{- '<parameter=' + args_name + '>\\n' }}\n                    {%- set args_value = args_value if args_value is string else args_value | string %}\n                    {{- args_value }}\n                    {{- '\\n</parameter>\\n' }}\n                {%- endfor %}\n            {%- endif %}\n            {{- '</function>\\n</tool_call>' }}\n        {%- endfor %}\n        {{- '<|im_end|>\\n' }}\n    {%- elif message.role == \"user\" or message.role == \"system\" or message.role == \"assistant\" %}\n        {{- '<|im_start|>' + message.role + '\\n' + message.content + '<|im_end|>' + '\\n' }}\n    {%- elif message.role == \"tool\" %}\n        {%- if loop.previtem and loop.previtem.role != \"tool\" %}\n            {{- '<|im_start|>user\\n' }}\n        {%- endif %}\n        {{- '<tool_response>\\n' }}\n        {{- message.content }}\n        {{- '\\n</tool_response>\\n' }}\n        {%- if not loop.last and loop.nextitem.role != \"tool\" %}\n            {{- '<|im_end|>\\n' }}\n        {%- elif loop.last %}\n            {{- '<|im_end|>\\n' }}\n        {%- endif %}\n    {%- else %}\n        {{- '<|im_start|>' + message.role + '\\n' + message.content + '<|im_end|>\\n' }}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- '<|im_start|>assistant\\n' }}\n{%- endif %}\n{# Copyright 2025-present Unsloth. Apache 2.0 License. Unsloth Chat template fixes #}",
+      "eos_token": "<|im_end|>",
+      "totalFileSize": 17310784672
+    },
+    "siblings": [
+      {
+        "rfilename": ".gitattributes"
+      },
+      {
+        "rfilename": "BF16/Qwen3-Coder-30B-A3B-Instruct-BF16-00001-of-00002.gguf"
+      },
+      {
+        "rfilename": "BF16/Qwen3-Coder-30B-A3B-Instruct-BF16-00002-of-00002.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-IQ4_NL.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-IQ4_XS.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-Q2_K.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-Q2_K_L.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-Q3_K_M.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-Q3_K_S.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-Q4_0.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-Q4_1.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-Q4_K_S.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-Q5_K_M.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-Q5_K_S.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-Q6_K.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-Q8_0.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-UD-IQ1_M.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-UD-IQ1_S.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-UD-IQ2_M.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-UD-IQ2_XXS.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-UD-IQ3_XXS.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-UD-Q2_K_XL.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-UD-Q4_K_XL.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-UD-Q5_K_XL.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-UD-Q6_K_XL.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-UD-Q8_K_XL.gguf"
+      },
+      {
+        "rfilename": "Qwen3-Coder-30B-A3B-Instruct-UD-TQ1_0.gguf"
+      },
+      {
+        "rfilename": "README.md"
+      },
+      {
+        "rfilename": "imatrix_unsloth.gguf_file"
+      },
+      {
+        "rfilename": "params"
+      },
+      {
+        "rfilename": "template"
+      }
+    ],
+    "spaces": [
+      "build-small-hackathon/CodeFlow",
+      "Chompi10/asddsad"
+    ],
+    "createdAt": "2025-07-31T10:27:38.000Z",
+    "usedStorage": 1506674966190
+  },
+  "unsloth/Kimi-K2-Instruct-GGUF": {
+    "_id": "6871b34e03ab62ee6f7599ae",
+    "id": "unsloth/Kimi-K2-Instruct-GGUF",
+    "private": false,
+    "library_name": "transformers",
+    "tags": [
+      "transformers",
+      "gguf",
+      "unsloth",
+      "base_model:moonshotai/Kimi-K2-Instruct",
+      "base_model:quantized:moonshotai/Kimi-K2-Instruct",
+      "license:other",
+      "endpoints_compatible",
+      "region:us",
+      "conversational"
+    ],
+    "downloads": 19045,
+    "likes": 230,
+    "modelId": "unsloth/Kimi-K2-Instruct-GGUF",
+    "author": "unsloth",
+    "sha": "23bf90d8196ddfcb3328a6f60c99a9bdb5c1dadf",
+    "lastModified": "2025-12-29T10:55:10.000Z",
+    "gated": false,
+    "disabled": false,
+    "model-index": null,
+    "config": {},
+    "cardData": {
+      "tags": [
+        "unsloth"
+      ],
+      "base_model": [
+        "moonshotai/Kimi-K2-Instruct"
+      ],
+      "license": "other",
+      "license_link": "LICENSE.md",
+      "license_name": "modified-mit",
+      "library_name": "transformers"
+    },
+    "transformersInfo": {
+      "auto_model": "AutoModel"
+    },
+    "gguf": {
+      "total": 1026408232448,
+      "architecture": "deepseek2",
+      "context_length": 131072,
+      "chat_template": "{%- if tools -%}\n  <|im_system|>tool_declare<|im_middle|>{{ tools | tojson }}<|im_end|>\n{%- endif -%}\n{%- for message in messages -%}\n  {%- if loop.first and messages[0]['role'] != 'system' -%}\n    <|im_system|>system<|im_middle|>You are Kimi, an AI assistant created by Moonshot AI.<|im_end|>\n  {%- endif -%}\n  {%- if message['role'] == 'system' -%}\n    <|im_system|>system<|im_middle|>\n  {%- elif message['role'] == 'user' -%}\n    <|im_user|>user<|im_middle|>\n  {%- elif message['role'] == 'assistant' -%}\n    <|im_assistant|>assistant<|im_middle|>\n  {%- elif message['role'] == 'tool' -%}\n    <|im_system|>tool<|im_middle|>\n  {%- endif -%}\n  {%- if message['role'] == 'assistant' and message.get('tool_calls') -%}\n    {%- if message['content'] -%}{{ message['content'] }}{%- endif -%}\n    <|tool_calls_section_begin|>\n    {%- for tool_call in message['tool_calls'] -%}\n      {%- set formatted_id = tool_call['id'] -%}\n      <|tool_call_begin|>{{ formatted_id }}<|tool_call_argument_begin|>{% if tool_call['function']['arguments'] is string %}{{ tool_call['function']['arguments'] }}{% else %}{{ tool_call['function']['arguments'] | tojson }}{% endif %}<|tool_call_end|>\n    {%- endfor -%}\n    <|tool_calls_section_end|>\n  {%- elif message['role'] == 'tool' -%}\n    ## Return of {{ message.tool_call_id }}\n    {{ message['content'] }}\n  {%- elif message['content'] is string -%}\n    {{ message['content'] }}\n  {%- elif message['content'] is not none -%}\n    {% for content in message['content'] -%}\n      {% if content['type'] == 'image' or 'image' in content or 'image_url' in content -%}\n        <|media_start|>image<|media_content|><|media_pad|><|media_end|>\n      {% else -%}\n        {{ content['text'] }}\n      {%- endif -%}\n    {%- endfor -%}\n  {%- endif -%}\n  <|im_end|>\n{%- endfor -%}\n{%- if add_generation_prompt -%}\n  <|im_assistant|>assistant<|im_middle|>\n{%- endif -%}",
+      "bos_token": "[BOS]",
+      "eos_token": "<|im_end|>",
+      "totalFileSize": 2053155812768
+    },
+    "siblings": [
+      {
+        "rfilename": ".gitattributes"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00001-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00002-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00003-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00004-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00005-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00006-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00007-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00008-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00009-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00010-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00011-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00012-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00013-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00014-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00015-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00016-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00017-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00018-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00019-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00020-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00021-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00022-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00023-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00024-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00025-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00026-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00027-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00028-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00029-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00030-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00031-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00032-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00033-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00034-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00035-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00036-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00037-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00038-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00039-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00040-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00041-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00042-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00043-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00044-of-00045.gguf"
+      },
+      {
+        "rfilename": "BF16/Kimi-K2-Instruct-BF16-00045-of-00045.gguf"
+      },
+      {
+        "rfilename": "IQ4_NL/Kimi-K2-Instruct-IQ4_NL-00001-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_NL/Kimi-K2-Instruct-IQ4_NL-00002-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_NL/Kimi-K2-Instruct-IQ4_NL-00003-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_NL/Kimi-K2-Instruct-IQ4_NL-00004-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_NL/Kimi-K2-Instruct-IQ4_NL-00005-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_NL/Kimi-K2-Instruct-IQ4_NL-00006-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_NL/Kimi-K2-Instruct-IQ4_NL-00007-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_NL/Kimi-K2-Instruct-IQ4_NL-00008-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_NL/Kimi-K2-Instruct-IQ4_NL-00009-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_NL/Kimi-K2-Instruct-IQ4_NL-00010-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_NL/Kimi-K2-Instruct-IQ4_NL-00011-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_NL/Kimi-K2-Instruct-IQ4_NL-00012-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_XS/Kimi-K2-Instruct-IQ4_XS-00001-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_XS/Kimi-K2-Instruct-IQ4_XS-00002-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_XS/Kimi-K2-Instruct-IQ4_XS-00003-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_XS/Kimi-K2-Instruct-IQ4_XS-00004-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_XS/Kimi-K2-Instruct-IQ4_XS-00005-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_XS/Kimi-K2-Instruct-IQ4_XS-00006-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_XS/Kimi-K2-Instruct-IQ4_XS-00007-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_XS/Kimi-K2-Instruct-IQ4_XS-00008-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_XS/Kimi-K2-Instruct-IQ4_XS-00009-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_XS/Kimi-K2-Instruct-IQ4_XS-00010-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_XS/Kimi-K2-Instruct-IQ4_XS-00011-of-00012.gguf"
+      },
+      {
+        "rfilename": "IQ4_XS/Kimi-K2-Instruct-IQ4_XS-00012-of-00012.gguf"
+      },
+      {
+        "rfilename": "LICENSE.md"
+      },
+      {
+        "rfilename": "Q2_K/Kimi-K2-Instruct-Q2_K-00001-of-00008.gguf"
+      },
+      {
+        "rfilename": "Q2_K/Kimi-K2-Instruct-Q2_K-00002-of-00008.gguf"
+      },
+      {
+        "rfilename": "Q2_K/Kimi-K2-Instruct-Q2_K-00003-of-00008.gguf"
+      },
+      {
+        "rfilename": "Q2_K/Kimi-K2-Instruct-Q2_K-00004-of-00008.gguf"
+      },
+      {
+        "rfilename": "Q2_K/Kimi-K2-Instruct-Q2_K-00005-of-00008.gguf"
+      },
+      {
+        "rfilename": "Q2_K/Kimi-K2-Instruct-Q2_K-00006-of-00008.gguf"
+      },
+      {
+        "rfilename": "Q2_K/Kimi-K2-Instruct-Q2_K-00007-of-00008.gguf"
+      },
+      {
+        "rfilename": "Q2_K/Kimi-K2-Instruct-Q2_K-00008-of-00008.gguf"
+      },
+      {
+        "rfilename": "Q2_K_L/Kimi-K2-Instruct-Q2_K_L-00001-of-00008.gguf"
+      },
+      {
+        "rfilename": "Q2_K_L/Kimi-K2-Instruct-Q2_K_L-00002-of-00008.gguf"
+      },
+      {
+        "rfilename": "Q2_K_L/Kimi-K2-Instruct-Q2_K_L-00003-of-00008.gguf"
+      },
+      {
+        "rfilename": "Q2_K_L/Kimi-K2-Instruct-Q2_K_L-00004-of-00008.gguf"
+      },
+      {
+        "rfilename": "Q2_K_L/Kimi-K2-Instruct-Q2_K_L-00005-of-00008.gguf"
+      },
+      {
+        "rfilename": "Q2_K_L/Kimi-K2-Instruct-Q2_K_L-00006-of-00008.gguf"
+      },
+      {
+        "rfilename": "Q2_K_L/Kimi-K2-Instruct-Q2_K_L-00007-of-00008.gguf"
+      },
+      {
+        "rfilename": "Q2_K_L/Kimi-K2-Instruct-Q2_K_L-00008-of-00008.gguf"
+      },
+      {
+        "rfilename": "Q3_K_M/Kimi-K2-Instruct-Q3_K_M-00001-of-00011.gguf"
+      },
+      {
+        "rfilename": "Q3_K_M/Kimi-K2-Instruct-Q3_K_M-00002-of-00011.gguf"
+      },
+      {
+        "rfilename": "Q3_K_M/Kimi-K2-Instruct-Q3_K_M-00003-of-00011.gguf"
+      },
+      {
+        "rfilename": "Q3_K_M/Kimi-K2-Instruct-Q3_K_M-00004-of-00011.gguf"
+      },
+      {
+        "rfilename": "Q3_K_M/Kimi-K2-Instruct-Q3_K_M-00005-of-00011.gguf"
+      },
+      {
+        "rfilename": "Q3_K_M/Kimi-K2-Instruct-Q3_K_M-00006-of-00011.gguf"
+      },
+      {
+        "rfilename": "Q3_K_M/Kimi-K2-Instruct-Q3_K_M-00007-of-00011.gguf"
+      },
+      {
+        "rfilename": "Q3_K_M/Kimi-K2-Instruct-Q3_K_M-00008-of-00011.gguf"
+      },
+      {
+        "rfilename": "Q3_K_M/Kimi-K2-Instruct-Q3_K_M-00009-of-00011.gguf"
+      },
+      {
+        "rfilename": "Q3_K_M/Kimi-K2-Instruct-Q3_K_M-00010-of-00011.gguf"
+      },
+      {
+        "rfilename": "Q3_K_M/Kimi-K2-Instruct-Q3_K_M-00011-of-00011.gguf"
+      },
+      {
+        "rfilename": "Q3_K_S/Kimi-K2-Instruct-Q3_K_S-00001-of-00010.gguf"
+      },
+      {
+        "rfilename": "Q3_K_S/Kimi-K2-Instruct-Q3_K_S-00002-of-00010.gguf"
+      },
+      {
+        "rfilename": "Q3_K_S/Kimi-K2-Instruct-Q3_K_S-00003-of-00010.gguf"
+      },
+      {
+        "rfilename": "Q3_K_S/Kimi-K2-Instruct-Q3_K_S-00004-of-00010.gguf"
+      },
+      {
+        "rfilename": "Q3_K_S/Kimi-K2-Instruct-Q3_K_S-00005-of-00010.gguf"
+      },
+      {
+        "rfilename": "Q3_K_S/Kimi-K2-Instruct-Q3_K_S-00006-of-00010.gguf"
+      },
+      {
+        "rfilename": "Q3_K_S/Kimi-K2-Instruct-Q3_K_S-00007-of-00010.gguf"
+      },
+      {
+        "rfilename": "Q3_K_S/Kimi-K2-Instruct-Q3_K_S-00008-of-00010.gguf"
+      },
+      {
+        "rfilename": "Q3_K_S/Kimi-K2-Instruct-Q3_K_S-00009-of-00010.gguf"
+      },
+      {
+        "rfilename": "Q3_K_S/Kimi-K2-Instruct-Q3_K_S-00010-of-00010.gguf"
+      },
+      {
+        "rfilename": "Q4_0/Kimi-K2-Instruct-Q4_0-00001-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_0/Kimi-K2-Instruct-Q4_0-00002-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_0/Kimi-K2-Instruct-Q4_0-00003-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_0/Kimi-K2-Instruct-Q4_0-00004-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_0/Kimi-K2-Instruct-Q4_0-00005-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_0/Kimi-K2-Instruct-Q4_0-00006-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_0/Kimi-K2-Instruct-Q4_0-00007-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_0/Kimi-K2-Instruct-Q4_0-00008-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_0/Kimi-K2-Instruct-Q4_0-00009-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_0/Kimi-K2-Instruct-Q4_0-00010-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_0/Kimi-K2-Instruct-Q4_0-00011-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_0/Kimi-K2-Instruct-Q4_0-00012-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_0/Kimi-K2-Instruct-Q4_0-00013-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_1/Kimi-K2-Instruct-Q4_1-00001-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_1/Kimi-K2-Instruct-Q4_1-00002-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_1/Kimi-K2-Instruct-Q4_1-00003-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_1/Kimi-K2-Instruct-Q4_1-00004-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_1/Kimi-K2-Instruct-Q4_1-00005-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_1/Kimi-K2-Instruct-Q4_1-00006-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_1/Kimi-K2-Instruct-Q4_1-00007-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_1/Kimi-K2-Instruct-Q4_1-00008-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_1/Kimi-K2-Instruct-Q4_1-00009-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_1/Kimi-K2-Instruct-Q4_1-00010-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_1/Kimi-K2-Instruct-Q4_1-00011-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_1/Kimi-K2-Instruct-Q4_1-00012-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_1/Kimi-K2-Instruct-Q4_1-00013-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_M/Kimi-K2-Instruct-Q4_K_M-00001-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_M/Kimi-K2-Instruct-Q4_K_M-00002-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_M/Kimi-K2-Instruct-Q4_K_M-00003-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_M/Kimi-K2-Instruct-Q4_K_M-00004-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_M/Kimi-K2-Instruct-Q4_K_M-00005-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_M/Kimi-K2-Instruct-Q4_K_M-00006-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_M/Kimi-K2-Instruct-Q4_K_M-00007-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_M/Kimi-K2-Instruct-Q4_K_M-00008-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_M/Kimi-K2-Instruct-Q4_K_M-00009-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_M/Kimi-K2-Instruct-Q4_K_M-00010-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_M/Kimi-K2-Instruct-Q4_K_M-00011-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_M/Kimi-K2-Instruct-Q4_K_M-00012-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_M/Kimi-K2-Instruct-Q4_K_M-00013-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_S/Kimi-K2-Instruct-Q4_K_S-00001-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_S/Kimi-K2-Instruct-Q4_K_S-00002-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_S/Kimi-K2-Instruct-Q4_K_S-00003-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_S/Kimi-K2-Instruct-Q4_K_S-00004-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_S/Kimi-K2-Instruct-Q4_K_S-00005-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_S/Kimi-K2-Instruct-Q4_K_S-00006-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_S/Kimi-K2-Instruct-Q4_K_S-00007-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_S/Kimi-K2-Instruct-Q4_K_S-00008-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_S/Kimi-K2-Instruct-Q4_K_S-00009-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_S/Kimi-K2-Instruct-Q4_K_S-00010-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_S/Kimi-K2-Instruct-Q4_K_S-00011-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_S/Kimi-K2-Instruct-Q4_K_S-00012-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q4_K_S/Kimi-K2-Instruct-Q4_K_S-00013-of-00013.gguf"
+      },
+      {
+        "rfilename": "Q5_K_M/Kimi-K2-Instruct-Q5_K_M-00001-of-00016.gguf"
+      },
+      {
+        "rfilename": "Q5_K_M/Kimi-K2-Instruct-Q5_K_M-00002-of-00016.gguf"
+      },
+      {
+        "rfilename": "Q5_K_M/Kimi-K2-Instruct-Q5_K_M-00003-of-00016.gguf"
+      },
+      {
+        "rfilename": "Q5_K_M/Kimi-K2-Instruct-Q5_K_M-00004-of-00016.gguf"
+      },
+      {
+        "rfilename": "Q5_K_M/Kimi-K2-Instruct-Q5_K_M-00005-of-00016.gguf"
+      },
+      {
+        "rfilename": "Q5_K_M/Kimi-K2-Instruct-Q5_K_M-00006-of-00016.gguf"
+      },
+      {
+        "rfilename": "Q5_K_M/Kimi-K2-Instruct-Q5_K_M-00007-of-00016.gguf"
+      },
+      {
+        "rfilename": "Q5_K_M/Kimi-K2-Instruct-Q5_K_M-00008-of-00016.gguf"
+      },
+      {
+        "rfilename": "Q5_K_M/Kimi-K2-Instruct-Q5_K_M-00009-of-00016.gguf"
+      },
+      {
+        "rfilename": "Q5_K_M/Kimi-K2-Instruct-Q5_K_M-00010-of-00016.gguf"
+      },
+      {
+        "rfilename": "Q5_K_M/Kimi-K2-Instruct-Q5_K_M-00011-of-00016.gguf"
+      },
+      {
+        "rfilename": "Q5_K_M/Kimi-K2-Instruct-Q5_K_M-00012-of-00016.gguf"
+      },
+      {
+        "rfilename": "Q5_K_M/Kimi-K2-Instruct-Q5_K_M-00013-of-00016.gguf"
+      },
+      {
+        "rfilename": "Q5_K_M/Kimi-K2-Instruct-Q5_K_M-00014-of-00016.gguf"
+      },
+      {
+        "rfilename": "Q5_K_M/Kimi-K2-Instruct-Q5_K_M-00015-of-00016.gguf"
+      },
+      {
+        "rfilename": "Q5_K_M/Kimi-K2-Instruct-Q5_K_M-00016-of-00016.gguf"
+      },
+      {
+        "rfilename": "Q5_K_S/Kimi-K2-Instruct-Q5_K_S-00001-of-00015.gguf"
+      },
+      {
+        "rfilename": "Q5_K_S/Kimi-K2-Instruct-Q5_K_S-00002-of-00015.gguf"
+      },
+      {
+        "rfilename": "Q5_K_S/Kimi-K2-Instruct-Q5_K_S-00003-of-00015.gguf"
+      },
+      {
+        "rfilename": "Q5_K_S/Kimi-K2-Instruct-Q5_K_S-00004-of-00015.gguf"
+      },
+      {
+        "rfilename": "Q5_K_S/Kimi-K2-Instruct-Q5_K_S-00005-of-00015.gguf"
+      },
+      {
+        "rfilename": "Q5_K_S/Kimi-K2-Instruct-Q5_K_S-00006-of-00015.gguf"
+      },
+      {
+        "rfilename": "Q5_K_S/Kimi-K2-Instruct-Q5_K_S-00007-of-00015.gguf"
+      },
+      {
+        "rfilename": "Q5_K_S/Kimi-K2-Instruct-Q5_K_S-00008-of-00015.gguf"
+      },
+      {
+        "rfilename": "Q5_K_S/Kimi-K2-Instruct-Q5_K_S-00009-of-00015.gguf"
+      },
+      {
+        "rfilename": "Q5_K_S/Kimi-K2-Instruct-Q5_K_S-00010-of-00015.gguf"
+      },
+      {
+        "rfilename": "Q5_K_S/Kimi-K2-Instruct-Q5_K_S-00011-of-00015.gguf"
+      },
+      {
+        "rfilename": "Q5_K_S/Kimi-K2-Instruct-Q5_K_S-00012-of-00015.gguf"
+      },
+      {
+        "rfilename": "Q5_K_S/Kimi-K2-Instruct-Q5_K_S-00013-of-00015.gguf"
+      },
+      {
+        "rfilename": "Q5_K_S/Kimi-K2-Instruct-Q5_K_S-00014-of-00015.gguf"
+      },
+      {
+        "rfilename": "Q5_K_S/Kimi-K2-Instruct-Q5_K_S-00015-of-00015.gguf"
+      },
+      {
+        "rfilename": "Q6_K/Kimi-K2-Instruct-Q6_K-00001-of-00018.gguf"
+      },
+      {
+        "rfilename": "Q6_K/Kimi-K2-Instruct-Q6_K-00002-of-00018.gguf"
+      },
+      {
+        "rfilename": "Q6_K/Kimi-K2-Instruct-Q6_K-00003-of-00018.gguf"
+      },
+      {
+        "rfilename": "Q6_K/Kimi-K2-Instruct-Q6_K-00004-of-00018.gguf"
+      },
+      {
+        "rfilename": "Q6_K/Kimi-K2-Instruct-Q6_K-00005-of-00018.gguf"
+      },
+      {
+        "rfilename": "Q6_K/Kimi-K2-Instruct-Q6_K-00006-of-00018.gguf"
+      },
+      {
+        "rfilename": "Q6_K/Kimi-K2-Instruct-Q6_K-00007-of-00018.gguf"
+      },
+      {
+        "rfilename": "Q6_K/Kimi-K2-Instruct-Q6_K-00008-of-00018.gguf"
+      },
+      {
+        "rfilename": "Q6_K/Kimi-K2-Instruct-Q6_K-00009-of-00018.gguf"
+      },
+      {
+        "rfilename": "Q6_K/Kimi-K2-Instruct-Q6_K-00010-of-00018.gguf"
+      },
+      {
+        "rfilename": "Q6_K/Kimi-K2-Instruct-Q6_K-00011-of-00018.gguf"
+      },
+      {
+        "rfilename": "Q6_K/Kimi-K2-Instruct-Q6_K-00012-of-00018.gguf"
+      },
+      {
+        "rfilename": "Q6_K/Kimi-K2-Instruct-Q6_K-00013-of-00018.gguf"
+      },
+      {
+        "rfilename": "Q6_K/Kimi-K2-Instruct-Q6_K-00014-of-00018.gguf"
+      },
+      {
+        "rfilename": "Q6_K/Kimi-K2-Instruct-Q6_K-00015-of-00018.gguf"
+      },
+      {
+        "rfilename": "Q6_K/Kimi-K2-Instruct-Q6_K-00016-of-00018.gguf"
+      },
+      {
+        "rfilename": "Q6_K/Kimi-K2-Instruct-Q6_K-00017-of-00018.gguf"
+      },
+      {
+        "rfilename": "Q6_K/Kimi-K2-Instruct-Q6_K-00018-of-00018.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00001-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00002-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00003-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00004-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00005-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00006-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00007-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00008-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00009-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00010-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00011-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00012-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00013-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00014-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00015-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00016-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00017-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00018-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00019-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00020-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00021-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00022-of-00023.gguf"
+      },
+      {
+        "rfilename": "Q8_0/Kimi-K2-Instruct-Q8_0-00023-of-00023.gguf"
+      },
+      {
+        "rfilename": "README.md"
+      },
+      {
+        "rfilename": "UD-IQ1_M/Kimi-K2-Instruct-UD-IQ1_M-00001-of-00007.gguf"
+      },
+      {
+        "rfilename": "UD-IQ1_M/Kimi-K2-Instruct-UD-IQ1_M-00002-of-00007.gguf"
+      },
+      {
+        "rfilename": "UD-IQ1_M/Kimi-K2-Instruct-UD-IQ1_M-00003-of-00007.gguf"
+      },
+      {
+        "rfilename": "UD-IQ1_M/Kimi-K2-Instruct-UD-IQ1_M-00004-of-00007.gguf"
+      },
+      {
+        "rfilename": "UD-IQ1_M/Kimi-K2-Instruct-UD-IQ1_M-00005-of-00007.gguf"
+      },
+      {
+        "rfilename": "UD-IQ1_M/Kimi-K2-Instruct-UD-IQ1_M-00006-of-00007.gguf"
+      },
+      {
+        "rfilename": "UD-IQ1_M/Kimi-K2-Instruct-UD-IQ1_M-00007-of-00007.gguf"
+      },
+      {
+        "rfilename": "UD-IQ1_S/Kimi-K2-Instruct-UD-IQ1_S-00001-of-00006.gguf"
+      },
+      {
+        "rfilename": "UD-IQ1_S/Kimi-K2-Instruct-UD-IQ1_S-00002-of-00006.gguf"
+      },
+      {
+        "rfilename": "UD-IQ1_S/Kimi-K2-Instruct-UD-IQ1_S-00003-of-00006.gguf"
+      },
+      {
+        "rfilename": "UD-IQ1_S/Kimi-K2-Instruct-UD-IQ1_S-00004-of-00006.gguf"
+      },
+      {
+        "rfilename": "UD-IQ1_S/Kimi-K2-Instruct-UD-IQ1_S-00005-of-00006.gguf"
+      },
+      {
+        "rfilename": "UD-IQ1_S/Kimi-K2-Instruct-UD-IQ1_S-00006-of-00006.gguf"
+      },
+      {
+        "rfilename": "UD-IQ2_M/Kimi-K2-Instruct-UD-IQ2_M-00001-of-00008.gguf"
+      },
+      {
+        "rfilename": "UD-IQ2_M/Kimi-K2-Instruct-UD-IQ2_M-00002-of-00008.gguf"
+      },
+      {
+        "rfilename": "UD-IQ2_M/Kimi-K2-Instruct-UD-IQ2_M-00003-of-00008.gguf"
+      },
+      {
+        "rfilename": "UD-IQ2_M/Kimi-K2-Instruct-UD-IQ2_M-00004-of-00008.gguf"
+      },
+      {
+        "rfilename": "UD-IQ2_M/Kimi-K2-Instruct-UD-IQ2_M-00005-of-00008.gguf"
+      },
+      {
+        "rfilename": "UD-IQ2_M/Kimi-K2-Instruct-UD-IQ2_M-00006-of-00008.gguf"
+      },
+      {
+        "rfilename": "UD-IQ2_M/Kimi-K2-Instruct-UD-IQ2_M-00007-of-00008.gguf"
+      },
+      {
+        "rfilename": "UD-IQ2_M/Kimi-K2-Instruct-UD-IQ2_M-00008-of-00008.gguf"
+      },
+      {
+        "rfilename": "UD-IQ2_XXS/Kimi-K2-Instruct-UD-IQ2_XXS-00001-of-00007.gguf"
+      },
+      {
+        "rfilename": "UD-IQ2_XXS/Kimi-K2-Instruct-UD-IQ2_XXS-00002-of-00007.gguf"
+      },
+      {
+        "rfilename": "UD-IQ2_XXS/Kimi-K2-Instruct-UD-IQ2_XXS-00003-of-00007.gguf"
+      },
+      {
+        "rfilename": "UD-IQ2_XXS/Kimi-K2-Instruct-UD-IQ2_XXS-00004-of-00007.gguf"
+      },
+      {
+        "rfilename": "UD-IQ2_XXS/Kimi-K2-Instruct-UD-IQ2_XXS-00005-of-00007.gguf"
+      },
+      {
+        "rfilename": "UD-IQ2_XXS/Kimi-K2-Instruct-UD-IQ2_XXS-00006-of-00007.gguf"
+      },
+      {
+        "rfilename": "UD-IQ2_XXS/Kimi-K2-Instruct-UD-IQ2_XXS-00007-of-00007.gguf"
+      },
+      {
+        "rfilename": "UD-IQ3_XXS/Kimi-K2-Instruct-UD-IQ3_XXS-00001-of-00009.gguf"
+      },
+      {
+        "rfilename": "UD-IQ3_XXS/Kimi-K2-Instruct-UD-IQ3_XXS-00002-of-00009.gguf"
+      },
+      {
+        "rfilename": "UD-IQ3_XXS/Kimi-K2-Instruct-UD-IQ3_XXS-00003-of-00009.gguf"
+      },
+      {
+        "rfilename": "UD-IQ3_XXS/Kimi-K2-Instruct-UD-IQ3_XXS-00004-of-00009.gguf"
+      },
+      {
+        "rfilename": "UD-IQ3_XXS/Kimi-K2-Instruct-UD-IQ3_XXS-00005-of-00009.gguf"
+      },
+      {
+        "rfilename": "UD-IQ3_XXS/Kimi-K2-Instruct-UD-IQ3_XXS-00006-of-00009.gguf"
+      },
+      {
+        "rfilename": "UD-IQ3_XXS/Kimi-K2-Instruct-UD-IQ3_XXS-00007-of-00009.gguf"
+      },
+      {
+        "rfilename": "UD-IQ3_XXS/Kimi-K2-Instruct-UD-IQ3_XXS-00008-of-00009.gguf"
+      },
+      {
+        "rfilename": "UD-IQ3_XXS/Kimi-K2-Instruct-UD-IQ3_XXS-00009-of-00009.gguf"
+      },
+      {
+        "rfilename": "UD-Q2_K_XL/Kimi-K2-Instruct-UD-Q2_K_XL-00001-of-00008.gguf"
+      },
+      {
+        "rfilename": "UD-Q2_K_XL/Kimi-K2-Instruct-UD-Q2_K_XL-00002-of-00008.gguf"
+      },
+      {
+        "rfilename": "UD-Q2_K_XL/Kimi-K2-Instruct-UD-Q2_K_XL-00003-of-00008.gguf"
+      },
+      {
+        "rfilename": "UD-Q2_K_XL/Kimi-K2-Instruct-UD-Q2_K_XL-00004-of-00008.gguf"
+      },
+      {
+        "rfilename": "UD-Q2_K_XL/Kimi-K2-Instruct-UD-Q2_K_XL-00005-of-00008.gguf"
+      },
+      {
+        "rfilename": "UD-Q2_K_XL/Kimi-K2-Instruct-UD-Q2_K_XL-00006-of-00008.gguf"
+      },
+      {
+        "rfilename": "UD-Q2_K_XL/Kimi-K2-Instruct-UD-Q2_K_XL-00007-of-00008.gguf"
+      },
+      {
+        "rfilename": "UD-Q2_K_XL/Kimi-K2-Instruct-UD-Q2_K_XL-00008-of-00008.gguf"
+      },
+      {
+        "rfilename": "UD-Q3_K_XL/Kimi-K2-Instruct-UD-Q3_K_XL-00001-of-00010.gguf"
+      },
+      {
+        "rfilename": "UD-Q3_K_XL/Kimi-K2-Instruct-UD-Q3_K_XL-00002-of-00010.gguf"
+      },
+      {
+        "rfilename": "UD-Q3_K_XL/Kimi-K2-Instruct-UD-Q3_K_XL-00003-of-00010.gguf"
+      },
+      {
+        "rfilename": "UD-Q3_K_XL/Kimi-K2-Instruct-UD-Q3_K_XL-00004-of-00010.gguf"
+      },
+      {
+        "rfilename": "UD-Q3_K_XL/Kimi-K2-Instruct-UD-Q3_K_XL-00005-of-00010.gguf"
+      },
+      {
+        "rfilename": "UD-Q3_K_XL/Kimi-K2-Instruct-UD-Q3_K_XL-00006-of-00010.gguf"
+      },
+      {
+        "rfilename": "UD-Q3_K_XL/Kimi-K2-Instruct-UD-Q3_K_XL-00007-of-00010.gguf"
+      },
+      {
+        "rfilename": "UD-Q3_K_XL/Kimi-K2-Instruct-UD-Q3_K_XL-00008-of-00010.gguf"
+      },
+      {
+        "rfilename": "UD-Q3_K_XL/Kimi-K2-Instruct-UD-Q3_K_XL-00009-of-00010.gguf"
+      },
+      {
+        "rfilename": "UD-Q3_K_XL/Kimi-K2-Instruct-UD-Q3_K_XL-00010-of-00010.gguf"
+      },
+      {
+        "rfilename": "UD-Q4_K_XL/Kimi-K2-Instruct-UD-Q4_K_XL-00001-of-00013.gguf"
+      },
+      {
+        "rfilename": "UD-Q4_K_XL/Kimi-K2-Instruct-UD-Q4_K_XL-00002-of-00013.gguf"
+      },
+      {
+        "rfilename": "UD-Q4_K_XL/Kimi-K2-Instruct-UD-Q4_K_XL-00003-of-00013.gguf"
+      },
+      {
+        "rfilename": "UD-Q4_K_XL/Kimi-K2-Instruct-UD-Q4_K_XL-00004-of-00013.gguf"
+      },
+      {
+        "rfilename": "UD-Q4_K_XL/Kimi-K2-Instruct-UD-Q4_K_XL-00005-of-00013.gguf"
+      },
+      {
+        "rfilename": "UD-Q4_K_XL/Kimi-K2-Instruct-UD-Q4_K_XL-00006-of-00013.gguf"
+      },
+      {
+        "rfilename": "UD-Q4_K_XL/Kimi-K2-Instruct-UD-Q4_K_XL-00007-of-00013.gguf"
+      },
+      {
+        "rfilename": "UD-Q4_K_XL/Kimi-K2-Instruct-UD-Q4_K_XL-00008-of-00013.gguf"
+      },
+      {
+        "rfilename": "UD-Q4_K_XL/Kimi-K2-Instruct-UD-Q4_K_XL-00009-of-00013.gguf"
+      },
+      {
+        "rfilename": "UD-Q4_K_XL/Kimi-K2-Instruct-UD-Q4_K_XL-00010-of-00013.gguf"
+      },
+      {
+        "rfilename": "UD-Q4_K_XL/Kimi-K2-Instruct-UD-Q4_K_XL-00011-of-00013.gguf"
+      },
+      {
+        "rfilename": "UD-Q4_K_XL/Kimi-K2-Instruct-UD-Q4_K_XL-00012-of-00013.gguf"
+      },
+      {
+        "rfilename": "UD-Q4_K_XL/Kimi-K2-Instruct-UD-Q4_K_XL-00013-of-00013.gguf"
+      },
+      {
+        "rfilename": "UD-Q5_K_XL/Kimi-K2-Instruct-UD-Q5_K_XL-00001-of-00016.gguf"
+      },
+      {
+        "rfilename": "UD-Q5_K_XL/Kimi-K2-Instruct-UD-Q5_K_XL-00002-of-00016.gguf"
+      },
+      {
+        "rfilename": "UD-Q5_K_XL/Kimi-K2-Instruct-UD-Q5_K_XL-00003-of-00016.gguf"
+      },
+      {
+        "rfilename": "UD-Q5_K_XL/Kimi-K2-Instruct-UD-Q5_K_XL-00004-of-00016.gguf"
+      },
+      {
+        "rfilename": "UD-Q5_K_XL/Kimi-K2-Instruct-UD-Q5_K_XL-00005-of-00016.gguf"
+      },
+      {
+        "rfilename": "UD-Q5_K_XL/Kimi-K2-Instruct-UD-Q5_K_XL-00006-of-00016.gguf"
+      },
+      {
+        "rfilename": "UD-Q5_K_XL/Kimi-K2-Instruct-UD-Q5_K_XL-00007-of-00016.gguf"
+      },
+      {
+        "rfilename": "UD-Q5_K_XL/Kimi-K2-Instruct-UD-Q5_K_XL-00008-of-00016.gguf"
+      },
+      {
+        "rfilename": "UD-Q5_K_XL/Kimi-K2-Instruct-UD-Q5_K_XL-00009-of-00016.gguf"
+      },
+      {
+        "rfilename": "UD-Q5_K_XL/Kimi-K2-Instruct-UD-Q5_K_XL-00010-of-00016.gguf"
+      },
+      {
+        "rfilename": "UD-Q5_K_XL/Kimi-K2-Instruct-UD-Q5_K_XL-00011-of-00016.gguf"
+      },
+      {
+        "rfilename": "UD-Q5_K_XL/Kimi-K2-Instruct-UD-Q5_K_XL-00012-of-00016.gguf"
+      },
+      {
+        "rfilename": "UD-Q5_K_XL/Kimi-K2-Instruct-UD-Q5_K_XL-00013-of-00016.gguf"
+      },
+      {
+        "rfilename": "UD-Q5_K_XL/Kimi-K2-Instruct-UD-Q5_K_XL-00014-of-00016.gguf"
+      },
+      {
+        "rfilename": "UD-Q5_K_XL/Kimi-K2-Instruct-UD-Q5_K_XL-00015-of-00016.gguf"
+      },
+      {
+        "rfilename": "UD-Q5_K_XL/Kimi-K2-Instruct-UD-Q5_K_XL-00016-of-00016.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00001-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00002-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00003-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00004-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00005-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00006-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00007-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00008-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00009-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00010-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00011-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00012-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00013-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00014-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00015-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00016-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00017-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00018-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q6_K_XL/Kimi-K2-Instruct-UD-Q6_K_XL-00019-of-00019.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00001-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00002-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00003-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00004-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00005-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00006-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00007-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00008-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00009-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00010-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00011-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00012-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00013-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00014-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00015-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00016-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00017-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00018-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00019-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00020-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00021-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00022-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00023-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00024-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-Q8_K_XL/Kimi-K2-Instruct-UD-Q8_K_XL-00025-of-00025.gguf"
+      },
+      {
+        "rfilename": "UD-TQ1_0/Kimi-K2-Instruct-UD-TQ1_0-00001-of-00005.gguf"
+      },
+      {
+        "rfilename": "UD-TQ1_0/Kimi-K2-Instruct-UD-TQ1_0-00002-of-00005.gguf"
+      },
+      {
+        "rfilename": "UD-TQ1_0/Kimi-K2-Instruct-UD-TQ1_0-00003-of-00005.gguf"
+      },
+      {
+        "rfilename": "UD-TQ1_0/Kimi-K2-Instruct-UD-TQ1_0-00004-of-00005.gguf"
+      },
+      {
+        "rfilename": "UD-TQ1_0/Kimi-K2-Instruct-UD-TQ1_0-00005-of-00005.gguf"
+      },
+      {
+        "rfilename": "config.json"
+      },
+      {
+        "rfilename": "imatrix_unsloth.dat"
+      }
+    ],
+    "spaces": [],
+    "createdAt": "2025-07-12T00:58:54.000Z",
+    "usedStorage": 32279831608425
+  },
+  "unsloth/gpt-oss-20b-GGUF": {
+    "_id": "68923b71467354ab9147aa88",
+    "id": "unsloth/gpt-oss-20b-GGUF",
+    "private": false,
+    "pipeline_tag": "text-generation",
+    "library_name": "transformers",
+    "tags": [
+      "transformers",
+      "gguf",
+      "gpt_oss",
+      "text-generation",
+      "openai",
+      "unsloth",
+      "base_model:openai/gpt-oss-20b",
+      "base_model:quantized:openai/gpt-oss-20b",
+      "license:apache-2.0",
+      "endpoints_compatible",
+      "region:us",
+      "conversational"
+    ],
+    "downloads": 492668,
+    "likes": 740,
+    "modelId": "unsloth/gpt-oss-20b-GGUF",
+    "author": "unsloth",
+    "sha": "d449b42d93e1c2c7bda5312f5c25c8fb91dfa9b4",
+    "lastModified": "2025-12-19T01:39:27.000Z",
+    "gated": false,
+    "disabled": false,
+    "widgetData": [
+      {
+        "text": "Hi, what can you help me with?"
+      },
+      {
+        "text": "What is 84 * 3 / 2?"
+      },
+      {
+        "text": "Tell me an interesting fact about the universe!"
+      },
+      {
+        "text": "Explain quantum computing in simple terms."
+      }
+    ],
+    "model-index": null,
+    "config": {
+      "architectures": [
+        "GptOssForCausalLM"
+      ],
+      "model_type": "gpt_oss"
+    },
+    "cardData": {
+      "base_model": [
+        "openai/gpt-oss-20b"
+      ],
+      "license": "apache-2.0",
+      "pipeline_tag": "text-generation",
+      "library_name": "transformers",
+      "tags": [
+        "openai",
+        "unsloth"
+      ]
+    },
+    "transformersInfo": {
+      "auto_model": "AutoModelForCausalLM",
+      "pipeline_tag": "text-generation",
+      "processor": "AutoTokenizer"
+    },
+    "gguf": {
+      "total": 20914757184,
+      "architecture": "gpt-oss",
+      "context_length": 131072,
+      "chat_template": "{# Chat template fixes by Unsloth #}\n{#-\n  In addition to the normal inputs of `messages` and `tools`, this template also accepts the\n  following kwargs:\n  - \"builtin_tools\": A list, can contain \"browser\" and/or \"python\".\n  - \"model_identity\": A string that optionally describes the model identity.\n  - \"reasoning_effort\": A string that describes the reasoning effort, defaults to \"medium\".\n #}\n\n{#- Tool Definition Rendering ============================================== #}\n{%- macro render_typescript_type(param_spec, required_params, is_nullable=false) -%}\n    {%- if param_spec.type == \"array\" -%}\n        {%- if param_spec['items'] -%}\n            {%- if param_spec['items']['type'] == \"string\" -%}\n                {{- \"string[]\" }}\n            {%- elif param_spec['items']['type'] == \"number\" -%}\n                {{- \"number[]\" }}\n            {%- elif param_spec['items']['type'] == \"integer\" -%}\n                {{- \"number[]\" }}\n            {%- elif param_spec['items']['type'] == \"boolean\" -%}\n                {{- \"boolean[]\" }}\n            {%- else -%}\n                {%- set inner_type = render_typescript_type(param_spec['items'], required_params) -%}\n                {%- if inner_type == \"object | object\" or inner_type|length > 50 -%}\n                    {{- \"any[]\" }}\n                {%- else -%}\n                    {{- inner_type + \"[]\" }}\n                {%- endif -%}\n            {%- endif -%}\n            {%- if param_spec.nullable -%}\n                {{- \" | null\" }}\n            {%- endif -%}\n        {%- else -%}\n            {{- \"any[]\" }}\n            {%- if param_spec.nullable -%}\n                {{- \" | null\" }}\n            {%- endif -%}\n        {%- endif -%}\n    {%- elif param_spec.type is defined and param_spec.type is iterable and param_spec.type is not string and param_spec.type is not mapping and param_spec.type[0] is defined -%}\n        {#- Handle array of types like [\"object\", \"object\"] from Union[dict, list] #}\n        {%- if param_spec.type | length > 1 -%}\n            {{- param_spec.type | join(\" | \") }}\n        {%- else -%}\n            {{- param_spec.type[0] }}\n        {%- endif -%}\n    {%- elif param_spec.oneOf -%}\n        {#- Handle oneOf schemas - check for complex unions and fallback to any #}\n        {%- set has_object_variants = false -%}\n        {%- for variant in param_spec.oneOf -%}\n            {%- if variant.type == \"object\" -%}\n                {%- set has_object_variants = true -%}\n            {%- endif -%}\n        {%- endfor -%}\n        {%- if has_object_variants and param_spec.oneOf|length > 1 -%}\n            {{- \"any\" }}\n        {%- else -%}\n            {%- for variant in param_spec.oneOf -%}\n                {{- render_typescript_type(variant, required_params) -}}\n                {%- if variant.description %}\n                    {{- \"// \" + variant.description }}\n                {%- endif -%}\n                {%- if variant.default is defined %}\n                    {{ \"// default: \" + variant.default|tojson }}\n                {%- endif -%}\n                {%- if not loop.last %}\n                    {{- \" | \" }}\n                {% endif -%}\n            {%- endfor -%}\n        {%- endif -%}\n    {%- elif param_spec.type == \"string\" -%}\n        {%- if param_spec.enum -%}\n            {{- '\"' + param_spec.enum|join('\" | \"') + '\"' -}}\n        {%- else -%}\n            {{- \"string\" }}\n            {%- if param_spec.nullable %}\n                {{- \" | null\" }}\n            {%- endif -%}\n        {%- endif -%}\n    {%- elif param_spec.type == \"number\" -%}\n        {{- \"number\" }}\n    {%- elif param_spec.type == \"integer\" -%}\n        {{- \"number\" }}\n    {%- elif param_spec.type == \"boolean\" -%}\n        {{- \"boolean\" }}\n\n    {%- elif param_spec.type == \"object\" -%}\n        {%- if param_spec.properties -%}\n            {{- \"{\\n\" }}\n            {%- for prop_name, prop_spec in param_spec.properties.items() -%}\n                {{- prop_name -}}\n                {%- if prop_name not in (param_spec.required or []) -%}\n                    {{- \"?\" }}\n                {%- endif -%}\n                {{- \": \" }}\n                {{ render_typescript_type(prop_spec, param_spec.required or []) }}\n                {%- if not loop.last -%}\n                    {{-\", \" }}\n                {%- endif -%}\n            {%- endfor -%}\n            {{- \"}\" }}\n        {%- else -%}\n            {{- \"object\" }}\n        {%- endif -%}\n    {%- else -%}\n        {{- \"any\" }}\n    {%- endif -%}\n{%- endmacro -%}\n\n{%- macro render_tool_namespace(namespace_name, tools) -%}\n    {{- \"## \" + namespace_name + \"\\n\\n\" }}\n    {{- \"namespace \" + namespace_name + \" {\\n\\n\" }}\n    {%- for tool in tools %}\n        {%- set tool = tool.function %}\n        {{- \"// \" + tool.description + \"\\n\" }}\n        {{- \"type \"+ tool.name + \" = \" }}\n        {%- if tool.parameters and tool.parameters.properties %}\n            {{- \"(_: {\\n\" }}\n            {%- for param_name, param_spec in tool.parameters.properties.items() %}\n                {%- if param_spec.description %}\n                    {{- \"// \" + param_spec.description + \"\\n\" }}\n                {%- endif %}\n                {{- param_name }}\n                {%- if param_name not in (tool.parameters.required or []) -%}\n                    {{- \"?\" }}\n                {%- endif -%}\n                {{- \": \" }}\n                {{- render_typescript_type(param_spec, tool.parameters.required or []) }}\n                {%- if param_spec.default is defined -%}\n                    {%- if param_spec.enum %}\n                        {{- \", // default: \" + param_spec.default }}\n                    {%- elif param_spec.oneOf %}\n                        {{- \"// default: \" + param_spec.default }}\n                    {%- else %}\n                        {{- \", // default: \" + param_spec.default|tojson }}\n                    {%- endif -%}\n                {%- endif -%}\n                {%- if not loop.last %}\n                    {{- \",\\n\" }}\n                {%- else %}\n                    {{- \",\\n\" }}\n                {%- endif -%}\n            {%- endfor %}\n            {{- \"}) => any;\\n\\n\" }}\n        {%- else -%}\n            {{- \"() => any;\\n\\n\" }}\n        {%- endif -%}\n    {%- endfor %}\n    {{- \"} // namespace \" + namespace_name }}\n{%- endmacro -%}\n\n{%- macro render_builtin_tools(browser_tool, python_tool) -%}\n    {%- if browser_tool %}\n        {{- \"## browser\\n\\n\" }}\n        {{- \"// Tool for browsing.\\n\" }}\n        {{- \"// The `cursor` appears in brackets before each browsing display: `[{cursor}]`.\\n\" }}\n        {{- \"// Cite information from the tool using the following format:\\n\" }}\n        {{- \"// `【{cursor}†L{line_start}(-L{line_end})?】`, for example: `【6†L9-L11】` or `【8†L3】`.\\n\" }}\n        {{- \"// Do not quote more than 10 words directly from the tool output.\\n\" }}\n        {{- \"// sources=web (default: web)\\n\" }}\n        {{- \"namespace browser {\\n\\n\" }}\n        {{- \"// Searches for information related to `query` and displays `topn` results.\\n\" }}\n        {{- \"type search = (_: {\\n\" }}\n        {{- \"query: string,\\n\" }}\n        {{- \"topn?: number, // default: 10\\n\" }}\n        {{- \"source?: string,\\n\" }}\n        {{- \"}) => any;\\n\\n\" }}\n        {{- \"// Opens the link `id` from the page indicated by `cursor` starting at line number `loc`, showing `num_lines` lines.\\n\" }}\n        {{- \"// Valid link ids are displayed with the formatting: `【{id}†.*】`.\\n\" }}\n        {{- \"// If `cursor` is not provided, the most recent page is implied.\\n\" }}\n        {{- \"// If `id` is a string, it is treated as a fully qualified URL associated with `source`.\\n\" }}\n        {{- \"// If `loc` is not provided, the viewport will be positioned at the beginning of the document or centered on the most relevant passage, if available.\\n\" }}\n        {{- \"// Use this function without `id` to scroll to a new location of an opened page.\\n\" }}\n        {{- \"type open = (_: {\\n\" }}\n        {{- \"id?: number | string, // default: -1\\n\" }}\n        {{- \"cursor?: number, // default: -1\\n\" }}\n        {{- \"loc?: number, // default: -1\\n\" }}\n        {{- \"num_lines?: number, // default: -1\\n\" }}\n        {{- \"view_source?: boolean, // default: false\\n\" }}\n        {{- \"source?: string,\\n\" }}\n        {{- \"}) => any;\\n\\n\" }}\n        {{- \"// Finds exact matches of `pattern` in the current page, or the page given by `cursor`.\\n\" }}\n        {{- \"type find = (_: {\\n\" }}\n        {{- \"pattern: string,\\n\" }}\n        {{- \"cursor?: number, // default: -1\\n\" }}\n        {{- \"}) => any;\\n\\n\" }}\n        {{- \"} // namespace browser\\n\\n\" }}\n    {%- endif -%}\n\n    {%- if python_tool %}\n        {{- \"## python\\n\\n\" }}\n        {{- \"Use this tool to execute Python code in your chain of thought. The code will not be shown to the user. This tool should be used for internal reasoning, but not for code that is intended to be visible to the user (e.g. when creating plots, tables, or files).\\n\\n\" }}\n        {{- \"When you send a message containing Python code to python, it will be executed in a stateful Jupyter notebook environment. python will respond with the output of the execution or time out after 120.0 seconds. The drive at '/mnt/data' can be used to save and persist user files. Internet access for this session is UNKNOWN. Depends on the cluster.\\n\\n\" }}\n    {%- endif -%}\n{%- endmacro -%}\n\n{#- System Message Construction ============================================ #}\n{%- macro build_system_message() -%}\n    {%- if model_identity is not defined %}\n        {%- set model_identity = \"You are ChatGPT, a large language model trained by OpenAI.\" %}\n    {%- endif %}\n    {{- model_identity + \"\\n\" }}\n    {{- \"Knowledge cutoff: 2024-06\\n\" }}\n    {{- \"Current date: \" + strftime_now(\"%Y-%m-%d\") + \"\\n\\n\" }}\n    {%- if reasoning_effort is not defined %}\n        {%- set reasoning_effort = \"medium\" %}\n    {%- endif %}\n    {{- \"Reasoning: \" + reasoning_effort + \"\\n\\n\" }}\n    {%- if builtin_tools is defined and builtin_tools is not none %}\n        {{- \"# Tools\\n\\n\" }}\n        {%- set available_builtin_tools = namespace(browser=false, python=false) %}\n        {%- for tool in builtin_tools %}\n            {%- if tool == \"browser\" %}\n                {%- set available_builtin_tools.browser = true %}\n            {%- elif tool == \"python\" %}\n                {%- set available_builtin_tools.python = true %}\n            {%- endif %}\n        {%- endfor %}\n        {{- render_builtin_tools(available_builtin_tools.browser, available_builtin_tools.python) }}\n    {%- endif -%}\n    {{- \"# Valid channels: analysis, commentary, final. Channel must be included for every message.\" }}\n    {%- if tools -%}\n        {{- \"\\nCalls to these tools must go to the commentary channel: 'functions'.\" }}\n    {%- endif -%}\n{%- endmacro -%}\n\n{#- Main Template Logic ================================================= #}\n{#- Set defaults #}\n\n{#- Render system message #}\n{{- \"<|start|>system<|message|>\" }}\n{{- build_system_message() }}\n{{- \"<|end|>\" }}\n\n{#- Extract developer message #}\n{%- if developer_instructions is defined and developer_instructions is not none %}\n    {%- set developer_message = developer_instructions %}\n    {%- set loop_messages = messages %}\n{%- elif messages[0].role == \"developer\" or messages[0].role == \"system\" %}\n    {%- set developer_message = messages[0].content %}\n    {%- set loop_messages = messages[1:] %}\n{%- else %}\n    {%- set developer_message = \"\" %}\n    {%- set loop_messages = messages %}\n{%- endif %}\n\n{#- Render developer message #}\n{%- if developer_message or tools %}\n    {{- \"<|start|>developer<|message|>\" }}\n    {%- if developer_message %}\n        {{- \"# Instructions\\n\\n\" }}\n        {{- developer_message }}\n    {%- endif %}\n    {%- if tools -%}\n        {%- if developer_message %}\n            {{- \"\\n\\n\" }}\n        {%- endif %}\n        {{- \"# Tools\\n\\n\" }}\n        {{- render_tool_namespace(\"functions\", tools) }}\n    {%- endif -%}\n    {{- \"<|end|>\" }}\n{%- endif %}\n\n{#- Render messages #}\n{%- set last_tool_call = namespace(name=none) %}\n{%- for message in loop_messages -%}\n    {#- At this point only assistant/user/tool messages should remain #}\n    {%- if message.role == 'assistant' -%}\n        {#- Checks to ensure the messages are being passed in the format we expect #}\n        {%- if \"thinking\" in message %}\n            {%- if \"<|channel|>analysis<|message|>\" in message.thinking or \"<|channel|>final<|message|>\" in message.thinking %}\n                {{- raise_exception(\"You have passed a message containing <|channel|> tags in the thinking field. Instead of doing this, you should pass analysis messages (the string between '<|message|>' and '<|end|>') in the 'thinking' field, and final messages (the string between '<|message|>' and '<|end|>') in the 'content' field.\") }}\n            {%- endif %}\n        {%- endif %}\n        {%- if \"tool_calls\" in message %}\n            {#- We need very careful handling here - we want to drop the tool call analysis message if the model #}\n            {#- has output a later <|final|> message, but otherwise we want to retain it. This is the only case #}\n            {#- when we render CoT/analysis messages in inference. #}\n            {%- set future_final_message = namespace(found=false) %}\n            {%- for future_message in loop_messages[loop.index:] %}\n                {%- if future_message.role == 'assistant' and \"tool_calls\" not in future_message %}\n                    {%- set future_final_message.found = true %}\n                {%- endif %}\n            {%- endfor %}\n            {#- We assume max 1 tool call per message, and so we infer the tool call name #}\n            {#- in \"tool\" messages from the most recent assistant tool call name #}\n            {%- set tool_call = message.tool_calls[0] %}\n            {%- if tool_call.function %}\n                {%- set tool_call = tool_call.function %}\n            {%- endif %}\n            {%- if message.content and message.thinking %}\n                {{- raise_exception(\"Cannot pass both content and thinking in an assistant message with tool calls! Put the analysis message in one or the other, but not both.\") }}\n            {%- elif message.content and not future_final_message.found %}\n                {{- \"<|start|>assistant<|channel|>analysis<|message|>\" + message.content + \"<|end|>\" }}\n            {%- elif message.thinking and not future_final_message.found %}\n                {{- \"<|start|>assistant<|channel|>analysis<|message|>\" + message.thinking + \"<|end|>\" }}\n            {%- endif %}\n            {{- \"<|start|>assistant to=\" }}\n            {{- \"functions.\" + tool_call.name + \"<|channel|>commentary \" }}\n            {{- (tool_call.content_type if tool_call.content_type is defined else \"json\") + \"<|message|>\" }}\n            {%- if tool_call.arguments is string %}\n                {{- tool_call.arguments }}\n            {%- else %}\n                {{- tool_call.arguments|tojson }}\n            {%- endif %}\n            {{- \"<|call|>\" }}\n            {%- set last_tool_call.name = tool_call.name %}\n        {%- elif loop.last and not add_generation_prompt %}\n            {#- Only render the CoT if the final turn is an assistant turn and add_generation_prompt is false #}\n            {#- This is a situation that should only occur in training, never in inference. #}\n            {%- if \"thinking\" in message %}\n                {{- \"<|start|>assistant<|channel|>analysis<|message|>\" + message.thinking + \"<|end|>\" }}\n            {%- endif %}\n            {#- <|return|> indicates the end of generation, but <|end|> does not #}\n            {#- <|return|> should never be an input to the model, but we include it as the final token #}\n            {#- when training, so the model learns to emit it. #}\n            {{- \"<|start|>assistant<|channel|>final<|message|>\" + message.content + \"<|end|>\" }}\n        {%- elif \"thinking\" in message %}\n            {#- CoT is dropped during all previous turns, so we never render it for inference #}\n            {{- \"<|start|>assistant<|channel|>analysis<|message|>\" + message.content + \"<|end|>\" }}\n            {%- set last_tool_call.name = none %}\n        {%- else %}\n            {#- CoT is dropped during all previous turns, so we never render it for inference #}\n            {{- \"<|start|>assistant<|channel|>final<|message|>\" + message.content + \"<|end|>\" }}\n            {%- set last_tool_call.name = none %}\n        {%- endif %}\n    {%- elif message.role == 'tool' -%}\n        {%- if last_tool_call.name is none %}\n            {{- raise_exception(\"Message has tool role, but there was no previous assistant message with a tool call!\") }}\n        {%- endif %}\n        {{- \"<|start|>functions.\" + last_tool_call.name }}\n        {%- if message.content is string %}\n            {{- \" to=assistant<|channel|>commentary<|message|>\" + message.content + \"<|end|>\" }}\n        {%- else %}\n            {{- \" to=assistant<|channel|>commentary<|message|>\" + message.content|tojson + \"<|end|>\" }}\n        {%- endif %}\n    {%- elif message.role == 'user' -%}\n        {{- \"<|start|>user<|message|>\" + message.content + \"<|end|>\" }}\n    {%- endif -%}\n{%- endfor -%}\n\n{#- Generation prompt #}\n{%- if add_generation_prompt -%}\n<|start|>assistant\n{%- endif -%}\n{# Copyright 2025-present Unsloth. Apache 2.0 License. Unsloth chat template fixes. Edited from ggml-org & OpenAI #}",
+      "bos_token": "<|startoftext|>",
+      "eos_token": "<|return|>",
+      "totalFileSize": 13792639168
+    },
+    "siblings": [
+      {
+        "rfilename": ".gitattributes"
+      },
+      {
+        "rfilename": "README.md"
+      },
+      {
+        "rfilename": "config.json"
+      },
+      {
+        "rfilename": "gpt-oss-20b-F16.gguf"
+      },
+      {
+        "rfilename": "gpt-oss-20b-Q2_K.gguf"
+      },
+      {
+        "rfilename": "gpt-oss-20b-Q2_K_L.gguf"
+      },
+      {
+        "rfilename": "gpt-oss-20b-Q3_K_M.gguf"
+      },
+      {
+        "rfilename": "gpt-oss-20b-Q3_K_S.gguf"
+      },
+      {
+        "rfilename": "gpt-oss-20b-Q4_0.gguf"
+      },
+      {
+        "rfilename": "gpt-oss-20b-Q4_1.gguf"
+      },
+      {
+        "rfilename": "gpt-oss-20b-Q4_K_M.gguf"
+      },
+      {
+        "rfilename": "gpt-oss-20b-Q4_K_S.gguf"
+      },
+      {
+        "rfilename": "gpt-oss-20b-Q5_K_M.gguf"
+      },
+      {
+        "rfilename": "gpt-oss-20b-Q5_K_S.gguf"
+      },
+      {
+        "rfilename": "gpt-oss-20b-Q6_K.gguf"
+      },
+      {
+        "rfilename": "gpt-oss-20b-Q8_0.gguf"
+      },
+      {
+        "rfilename": "gpt-oss-20b-UD-Q4_K_XL.gguf"
+      },
+      {
+        "rfilename": "gpt-oss-20b-UD-Q6_K_XL.gguf"
+      },
+      {
+        "rfilename": "gpt-oss-20b-UD-Q8_K_XL.gguf"
+      },
+      {
+        "rfilename": "notebook.ipynb"
+      },
+      {
+        "rfilename": "params"
+      },
+      {
+        "rfilename": "template"
+      }
+    ],
+    "spaces": [
+      "seanpedrickcase/llm_topic_modelling",
+      "dbmoradi60/gpt-oss-20b-cpu",
+      "Monster/gpt-oss-20b",
+      "Ahkjtgcfdhzjzxk/New-space",
+      "rahul7star/gpt-oss-20b",
+      "rahul7star/gpt-oss-20b-docker-gradio",
+      "rphrp1985/chatbots1",
+      "rphrp1985/chatbot-2",
+      "rishi2025/chatbots1",
+      "mnordberg/gpt-oss-20b-GGUF-UD-Q4_K_XL",
+      "rishi2025/chatbots1-temp",
+      "rphrp1985/chatbot-2temp",
+      "rishi2025/chatbot-2temp"
+    ],
+    "createdAt": "2025-08-05T17:12:17.000Z",
+    "usedStorage": 826676948410
+  },
+  "unsloth/orpheus-3b-0.1-ft": {
+    "_id": "67e1ccbd49e981c1482ff619",
+    "id": "unsloth/orpheus-3b-0.1-ft",
+    "private": false,
+    "pipeline_tag": "text-to-speech",
+    "library_name": "transformers",
+    "tags": [
+      "transformers",
+      "safetensors",
+      "llama",
+      "text-generation",
+      "text-to-speech",
+      "en",
+      "base_model:canopylabs/orpheus-3b-0.1-ft",
+      "base_model:finetune:canopylabs/orpheus-3b-0.1-ft",
+      "license:apache-2.0",
+      "text-generation-inference",
+      "endpoints_compatible",
+      "region:us"
+    ],
+    "downloads": 36459,
+    "likes": 15,
+    "modelId": "unsloth/orpheus-3b-0.1-ft",
+    "author": "unsloth",
+    "sha": "eae2b6e5e429c81b95ac42a883ac64f126583d43",
+    "lastModified": "2025-07-09T08:27:36.000Z",
+    "gated": false,
+    "disabled": false,
+    "model-index": null,
+    "config": {
+      "architectures": [
+        "LlamaForCausalLM"
+      ],
+      "model_type": "llama",
+      "tokenizer_config": {
+        "bos_token": "<|begin_of_text|>",
+        "eos_token": "<|eot_id|>",
+        "pad_token": "<|finetune_right_pad_id|>",
+        "unk_token": null,
+        "chat_template": "{{- bos_token }}\n{%- if custom_tools is defined %}\n    {%- set tools = custom_tools %}\n{%- endif %}\n{%- if not tools_in_user_message is defined %}\n    {%- set tools_in_user_message = true %}\n{%- endif %}\n{%- if not date_string is defined %}\n    {%- if strftime_now is defined %}\n        {%- set date_string = strftime_now(\"%d %b %Y\") %}\n    {%- else %}\n        {%- set date_string = \"26 Jul 2024\" %}\n    {%- endif %}\n{%- endif %}\n{%- if not tools is defined %}\n    {%- set tools = none %}\n{%- endif %}\n\n{#- This block extracts the system message, so we can slot it into the right place. #}\n{%- if messages[0]['role'] == 'system' %}\n    {%- set system_message = messages[0]['content']|trim %}\n    {%- set messages = messages[1:] %}\n{%- else %}\n    {%- set system_message = \"\" %}\n{%- endif %}\n\n{#- System message #}\n{{- \"<|start_header_id|>system<|end_header_id|>\\n\\n\" }}\n{%- if tools is not none %}\n    {{- \"Environment: ipython\\n\" }}\n{%- endif %}\n{{- \"Cutting Knowledge Date: December 2023\\n\" }}\n{{- \"Today Date: \" + date_string + \"\\n\\n\" }}\n{%- if tools is not none and not tools_in_user_message %}\n    {{- \"You have access to the following functions. To call a function, please respond with JSON for a function call.\" }}\n    {{- 'Respond in the format {\"name\": function name, \"parameters\": dictionary of argument name and its value}.' }}\n    {{- \"Do not use variables.\\n\\n\" }}\n    {%- for t in tools %}\n        {{- t | tojson(indent=4) }}\n        {{- \"\\n\\n\" }}\n    {%- endfor %}\n{%- endif %}\n{{- system_message }}\n{{- \"<|eot_id|>\" }}\n\n{#- Custom tools are passed in a user message with some extra guidance #}\n{%- if tools_in_user_message and not tools is none %}\n    {#- Extract the first user message so we can plug it in here #}\n    {%- if messages | length != 0 %}\n        {%- set first_user_message = messages[0]['content']|trim %}\n        {%- set messages = messages[1:] %}\n    {%- else %}\n        {{- raise_exception(\"Cannot put tools in the first user message when there's no first user message!\") }}\n{%- endif %}\n    {{- '<|start_header_id|>user<|end_header_id|>\\n\\n' -}}\n    {{- \"Given the following functions, please respond with a JSON for a function call \" }}\n    {{- \"with its proper arguments that best answers the given prompt.\\n\\n\" }}\n    {{- 'Respond in the format {\"name\": function name, \"parameters\": dictionary of argument name and its value}.' }}\n    {{- \"Do not use variables.\\n\\n\" }}\n    {%- for t in tools %}\n        {{- t | tojson(indent=4) }}\n        {{- \"\\n\\n\" }}\n    {%- endfor %}\n    {{- first_user_message + \"<|eot_id|>\"}}\n{%- endif %}\n\n{%- for message in messages %}\n    {%- if not (message.role == 'ipython' or message.role == 'tool' or 'tool_calls' in message) %}\n        {{- '<|start_header_id|>' + message['role'] + '<|end_header_id|>\\n\\n'+ message['content'] | trim + '<|eot_id|>' }}\n    {%- elif 'tool_calls' in message %}\n        {%- if not message.tool_calls|length == 1 %}\n            {{- raise_exception(\"This model only supports single tool-calls at once!\") }}\n        {%- endif %}\n        {%- set tool_call = message.tool_calls[0].function %}\n        {{- '<|start_header_id|>assistant<|end_header_id|>\\n\\n' -}}\n        {{- '{\"name\": \"' + tool_call.name + '\", ' }}\n        {{- '\"parameters\": ' }}\n        {{- tool_call.arguments | tojson }}\n        {{- \"}\" }}\n        {{- \"<|eot_id|>\" }}\n    {%- elif message.role == \"tool\" or message.role == \"ipython\" %}\n        {{- \"<|start_header_id|>ipython<|end_header_id|>\\n\\n\" }}\n        {%- if message.content is mapping or message.content is iterable %}\n            {{- message.content | tojson }}\n        {%- else %}\n            {{- message.content }}\n        {%- endif %}\n        {{- \"<|eot_id|>\" }}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- '<|start_header_id|>assistant<|end_header_id|>\\n\\n' }}\n{%- endif %}\n"
+      },
+      "chat_template_jinja": "{{- bos_token }}\n{%- if custom_tools is defined %}\n    {%- set tools = custom_tools %}\n{%- endif %}\n{%- if not tools_in_user_message is defined %}\n    {%- set tools_in_user_message = true %}\n{%- endif %}\n{%- if not date_string is defined %}\n    {%- if strftime_now is defined %}\n        {%- set date_string = strftime_now(\"%d %b %Y\") %}\n    {%- else %}\n        {%- set date_string = \"26 Jul 2024\" %}\n    {%- endif %}\n{%- endif %}\n{%- if not tools is defined %}\n    {%- set tools = none %}\n{%- endif %}\n\n{#- This block extracts the system message, so we can slot it into the right place. #}\n{%- if messages[0]['role'] == 'system' %}\n    {%- set system_message = messages[0]['content']|trim %}\n    {%- set messages = messages[1:] %}\n{%- else %}\n    {%- set system_message = \"\" %}\n{%- endif %}\n\n{#- System message #}\n{{- \"<|start_header_id|>system<|end_header_id|>\\n\\n\" }}\n{%- if tools is not none %}\n    {{- \"Environment: ipython\\n\" }}\n{%- endif %}\n{{- \"Cutting Knowledge Date: December 2023\\n\" }}\n{{- \"Today Date: \" + date_string + \"\\n\\n\" }}\n{%- if tools is not none and not tools_in_user_message %}\n    {{- \"You have access to the following functions. To call a function, please respond with JSON for a function call.\" }}\n    {{- 'Respond in the format {\"name\": function name, \"parameters\": dictionary of argument name and its value}.' }}\n    {{- \"Do not use variables.\\n\\n\" }}\n    {%- for t in tools %}\n        {{- t | tojson(indent=4) }}\n        {{- \"\\n\\n\" }}\n    {%- endfor %}\n{%- endif %}\n{{- system_message }}\n{{- \"<|eot_id|>\" }}\n\n{#- Custom tools are passed in a user message with some extra guidance #}\n{%- if tools_in_user_message and not tools is none %}\n    {#- Extract the first user message so we can plug it in here #}\n    {%- if messages | length != 0 %}\n        {%- set first_user_message = messages[0]['content']|trim %}\n        {%- set messages = messages[1:] %}\n    {%- else %}\n        {{- raise_exception(\"Cannot put tools in the first user message when there's no first user message!\") }}\n{%- endif %}\n    {{- '<|start_header_id|>user<|end_header_id|>\\n\\n' -}}\n    {{- \"Given the following functions, please respond with a JSON for a function call \" }}\n    {{- \"with its proper arguments that best answers the given prompt.\\n\\n\" }}\n    {{- 'Respond in the format {\"name\": function name, \"parameters\": dictionary of argument name and its value}.' }}\n    {{- \"Do not use variables.\\n\\n\" }}\n    {%- for t in tools %}\n        {{- t | tojson(indent=4) }}\n        {{- \"\\n\\n\" }}\n    {%- endfor %}\n    {{- first_user_message + \"<|eot_id|>\"}}\n{%- endif %}\n\n{%- for message in messages %}\n    {%- if not (message.role == 'ipython' or message.role == 'tool' or 'tool_calls' in message) %}\n        {{- '<|start_header_id|>' + message['role'] + '<|end_header_id|>\\n\\n'+ message['content'] | trim + '<|eot_id|>' }}\n    {%- elif 'tool_calls' in message %}\n        {%- if not message.tool_calls|length == 1 %}\n            {{- raise_exception(\"This model only supports single tool-calls at once!\") }}\n        {%- endif %}\n        {%- set tool_call = message.tool_calls[0].function %}\n        {{- '<|start_header_id|>assistant<|end_header_id|>\\n\\n' -}}\n        {{- '{\"name\": \"' + tool_call.name + '\", ' }}\n        {{- '\"parameters\": ' }}\n        {{- tool_call.arguments | tojson }}\n        {{- \"}\" }}\n        {{- \"<|eot_id|>\" }}\n    {%- elif message.role == \"tool\" or message.role == \"ipython\" %}\n        {{- \"<|start_header_id|>ipython<|end_header_id|>\\n\\n\" }}\n        {%- if message.content is mapping or message.content is iterable %}\n            {{- message.content | tojson }}\n        {%- else %}\n            {{- message.content }}\n        {%- endif %}\n        {{- \"<|eot_id|>\" }}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- '<|start_header_id|>assistant<|end_header_id|>\\n\\n' }}\n{%- endif %}\n"
+    },
+    "cardData": {
+      "library_name": "transformers",
+      "language": [
+        "en"
+      ],
+      "pipeline_tag": "text-to-speech",
+      "license": "apache-2.0",
+      "base_model": [
+        "canopylabs/orpheus-3b-0.1-ft",
+        "meta-llama/Llama-3.2-3B-Instruct",
+        "canopylabs/orpheus-3b-0.1-pretrained"
+      ]
+    },
+    "transformersInfo": {
+      "auto_model": "AutoModelForCausalLM",
+      "pipeline_tag": "text-generation",
+      "processor": "AutoTokenizer"
+    },
+    "siblings": [
+      {
+        "rfilename": ".gitattributes"
+      },
+      {
+        "rfilename": "README.md"
+      },
+      {
+        "rfilename": "chat_template.jinja"
+      },
+      {
+        "rfilename": "config.json"
+      },
+      {
+        "rfilename": "generation_config.json"
+      },
+      {
+        "rfilename": "model-00001-of-00002.safetensors"
+      },
+      {
+        "rfilename": "model-00002-of-00002.safetensors"
+      },
+      {
+        "rfilename": "model.safetensors.index.json"
+      },
+      {
+        "rfilename": "special_tokens_map.json"
+      },
+      {
+        "rfilename": "tokenizer.json"
+      },
+      {
+        "rfilename": "tokenizer_config.json"
+      }
+    ],
+    "spaces": [
+      "rammohanyadavalli/tts"
+    ],
+    "createdAt": "2025-03-24T21:21:01.000Z",
+    "safetensors": {
+      "parameters": {
+        "BF16": 3300867072
+      },
+      "total": 3300867072
+    },
+    "usedStorage": 6624613107
+  },
+  "unsloth/mistral-7b-instruct-v0.3": {
+    "_id": "664e34ecbc40cce7a86db736",
+    "id": "unsloth/mistral-7b-instruct-v0.3",
+    "private": false,
+    "pipeline_tag": "text-generation",
+    "library_name": "transformers",
+    "tags": [
+      "transformers",
+      "safetensors",
+      "mistral",
+      "text-generation",
+      "unsloth",
+      "mistral-7b",
+      "mistral-instruct",
+      "instruct",
+      "conversational",
+      "en",
+      "license:apache-2.0",
+      "text-generation-inference",
+      "endpoints_compatible",
+      "deploy:azure",
+      "region:us"
+    ],
+    "downloads": 4922,
+    "likes": 12,
+    "modelId": "unsloth/mistral-7b-instruct-v0.3",
+    "author": "unsloth",
+    "sha": "60b99dcbc7f853b7cd18472a607e8d045b96f03e",
+    "lastModified": "2024-09-11T02:09:51.000Z",
+    "gated": false,
+    "disabled": false,
+    "widgetData": [
+      {
+        "text": "Hi, what can you help me with?"
+      },
+      {
+        "text": "What is 84 * 3 / 2?"
+      },
+      {
+        "text": "Tell me an interesting fact about the universe!"
+      },
+      {
+        "text": "Explain quantum computing in simple terms."
+      }
+    ],
+    "model-index": null,
+    "config": {
+      "architectures": [
+        "MistralForCausalLM"
+      ],
+      "model_type": "mistral",
+      "tokenizer_config": {
+        "bos_token": "<s>",
+        "chat_template": "{%- if messages[0][\"role\"] == \"system\" %}\n    {%- set system_message = messages[0][\"content\"] %}\n    {%- set loop_messages = messages[1:] %}\n{%- else %}\n    {%- set loop_messages = messages %}\n{%- endif %}\n{%- if not tools is defined %}\n    {%- set tools = none %}\n{%- endif %}\n{%- set user_messages = loop_messages | selectattr(\"role\", \"equalto\", \"user\") | list %}\n\n{#- This block checks for alternating user/assistant messages, skipping tool calling messages #}\n{%- set ns = namespace() %}\n{%- set ns.index = 0 %}\n{%- for message in loop_messages %}\n    {%- if not (message.role == \"tool\" or message.role == \"tool_results\" or (message.tool_calls is defined and message.tool_calls is not none)) %}\n        {%- if (message[\"role\"] == \"user\") != (ns.index % 2 == 0) %}\n            {{- raise_exception(\"After the optional system message, conversation roles must alternate user/assistant/user/assistant/...\") }}\n        {%- endif %}\n        {%- set ns.index = ns.index + 1 %}\n    {%- endif %}\n{%- endfor %}\n\n{{- bos_token }}\n{%- for message in loop_messages %}\n    {%- if message[\"role\"] == \"user\" %}\n        {%- if tools is not none and (message == user_messages[-1]) %}\n            {{- \"[AVAILABLE_TOOLS] [\" }}\n            {%- for tool in tools %}\n                {%- set tool = tool.function %}\n                {{- '{\"type\": \"function\", \"function\": {' }}\n                {%- for key, val in tool.items() if key != \"return\" %}\n                    {%- if val is string %}\n                        {{- '\"' + key + '\": \"' + val + '\"' }}\n                    {%- else %}\n                        {{- '\"' + key + '\": ' + val|tojson }}\n                    {%- endif %}\n                    {%- if not loop.last %}\n                        {{- \", \" }}\n                    {%- endif %}\n                {%- endfor %}\n                {{- \"}}\" }}\n                {%- if not loop.last %}\n                    {{- \", \" }}\n                {%- else %}\n                    {{- \"]\" }}\n                {%- endif %}\n            {%- endfor %}\n            {{- \"[/AVAILABLE_TOOLS]\" }}\n            {%- endif %}\n        {%- if loop.last and system_message is defined %}\n            {{- \"[INST] \" + system_message + \"\\n\\n\" + message[\"content\"] + \"[/INST]\" }}\n        {%- else %}\n            {{- \"[INST] \" + message[\"content\"] + \"[/INST]\" }}\n        {%- endif %}\n    {%- elif message.tool_calls is defined and message.tool_calls is not none %}\n        {{- \"[TOOL_CALLS] [\" }}\n        {%- for tool_call in message.tool_calls %}\n            {%- set out = tool_call.function|tojson %}\n            {{- out[:-1] }}\n            {%- if not tool_call.id is defined or tool_call.id|length != 9 %}\n                {{- raise_exception(\"Tool call IDs should be alphanumeric strings with length 9!\") }}\n            {%- endif %}\n            {{- ', \"id\": \"' + tool_call.id + '\"}' }}\n            {%- if not loop.last %}\n                {{- \", \" }}\n            {%- else %}\n                {{- \"]\" + eos_token }}\n            {%- endif %}\n        {%- endfor %}\n    {%- elif message[\"role\"] == \"assistant\" %}\n        {{- \" \" + message[\"content\"]|trim + eos_token}}\n    {%- elif message[\"role\"] == \"tool_results\" or message[\"role\"] == \"tool\" %}\n        {%- if message.content is defined and message.content.content is defined %}\n            {%- set content = message.content.content %}\n        {%- else %}\n            {%- set content = message.content %}\n        {%- endif %}\n        {{- '[TOOL_RESULTS] {\"content\": ' + content|string + \", \" }}\n        {%- if not message.tool_call_id is defined or message.tool_call_id|length != 9 %}\n            {{- raise_exception(\"Tool call IDs should be alphanumeric strings with length 9!\") }}\n        {%- endif %}\n        {{- '\"call_id\": \"' + message.tool_call_id + '\"}[/TOOL_RESULTS]' }}\n    {%- else %}\n        {{- raise_exception(\"Only user and assistant roles are supported, with the exception of an initial optional system message!\") }}\n    {%- endif %}\n{%- endfor %}\n",
+        "eos_token": "</s>",
+        "pad_token": "[control_768]",
+        "unk_token": "<unk>",
+        "use_default_system_prompt": false
+      }
+    },
+    "cardData": {
+      "language": [
+        "en"
+      ],
+      "library_name": "transformers",
+      "license": "apache-2.0",
+      "tags": [
+        "unsloth",
+        "transformers",
+        "mistral",
+        "mistral-7b",
+        "mistral-instruct",
+        "instruct"
+      ]
+    },
+    "transformersInfo": {
+      "auto_model": "AutoModelForCausalLM",
+      "pipeline_tag": "text-generation",
+      "processor": "AutoTokenizer"
+    },
+    "siblings": [
+      {
+        "rfilename": ".gitattributes"
+      },
+      {
+        "rfilename": "README.md"
+      },
+      {
+        "rfilename": "config.json"
+      },
+      {
+        "rfilename": "generation_config.json"
+      },
+      {
+        "rfilename": "model-00001-of-00003.safetensors"
+      },
+      {
+        "rfilename": "model-00002-of-00003.safetensors"
+      },
+      {
+        "rfilename": "model-00003-of-00003.safetensors"
+      },
+      {
+        "rfilename": "model.safetensors.index.json"
+      },
+      {
+        "rfilename": "special_tokens_map.json"
+      },
+      {
+        "rfilename": "tokenizer.json"
+      },
+      {
+        "rfilename": "tokenizer.model"
+      },
+      {
+        "rfilename": "tokenizer.model.v3"
+      },
+      {
+        "rfilename": "tokenizer_config.json"
+      }
+    ],
+    "spaces": [
+      "pophaliaryan/mistral_finetuned_mental_health",
+      "CGIAR/farmerbot",
+      "Kiran-DEAD/Chat_bot_master_V0.1",
+      "wheattoast11/unsloth-training-hub"
+    ],
+    "createdAt": "2024-05-22T18:09:48.000Z",
+    "safetensors": {
+      "parameters": {
+        "BF16": 7248023552
+      },
+      "total": 7248023552
+    },
+    "inference": "warm",
+    "usedStorage": 14496668332
+  },
+  "unsloth/Nanonets-OCR-s-GGUF": {
+    "_id": "684ff35f75d44a9b5e97ca1a",
+    "id": "unsloth/Nanonets-OCR-s-GGUF",
+    "private": false,
+    "pipeline_tag": "image-text-to-text",
+    "library_name": "transformers",
+    "tags": [
+      "transformers",
+      "gguf",
+      "OCR",
+      "unsloth",
+      "pdf2markdown",
+      "image-text-to-text",
+      "en",
+      "base_model:nanonets/Nanonets-OCR-s",
+      "base_model:quantized:nanonets/Nanonets-OCR-s",
+      "endpoints_compatible",
+      "region:us",
+      "conversational"
+    ],
+    "downloads": 3299,
+    "likes": 67,
+    "modelId": "unsloth/Nanonets-OCR-s-GGUF",
+    "author": "unsloth",
+    "sha": "e1970a8d538c03d5bfd7ca05bdb1a87864a0a4fc",
+    "lastModified": "2025-07-03T12:22:50.000Z",
+    "gated": false,
+    "disabled": false,
+    "widgetData": [
+      {
+        "text": "Hi, what can you help me with?"
+      },
+      {
+        "text": "What is 84 * 3 / 2?"
+      },
+      {
+        "text": "Tell me an interesting fact about the universe!"
+      },
+      {
+        "text": "Explain quantum computing in simple terms."
+      }
+    ],
+    "model-index": null,
+    "config": {},
+    "cardData": {
+      "language": [
+        "en"
+      ],
+      "base_model": [
+        "nanonets/Nanonets-OCR-s"
+      ],
+      "pipeline_tag": "image-text-to-text",
+      "tags": [
+        "OCR",
+        "unsloth",
+        "pdf2markdown"
+      ],
+      "library_name": "transformers"
+    },
+    "transformersInfo": {
+      "auto_model": "AutoModel"
+    },
+    "gguf": {
+      "total": 3085938688,
+      "architecture": "qwen2vl",
+      "context_length": 128000,
+      "chat_template": "{#- Copyright 2025-present the Unsloth team. All rights reserved. #}\n{#- Licensed under the Apache License, Version 2.0 (the \"License\") #}\n{%- set image_count = namespace(value=0) -%}\n{%- set video_count = namespace(value=0) -%}\n{%- set text_count  = namespace(value=0) -%}\n{%- for message in messages -%}\n\t{%- if loop.first and message[\"role\"] != \"system\" -%}\n\t\t{{- \"<|im_start|>system\\nYou are a helpful assistant.<|im_end|>\\n\" -}}\n\t{%- endif -%}\n\t{{- \"<|im_start|>\" -}}\n\t{{- message[\"role\"] -}}\n\t{{- \"\\n\" -}}\n\t{%- if message[\"content\"] is string -%}\n\t\t{{- message[\"content\"] -}}\n\t\t{{- \"<|im_end|>\\n\" -}}\n\t{%- else -%}\n\t\t{#- Check if text field is present #}\n\t\t{%- set text_count.value = 0 -%}\n\t\t{%- for content in message[\"content\"] -%}\n\t\t\t{%- if content[\"type\"] == \"image\" or \"image\" in content or \"image_url\" in content -%}\n\t\t\t\t{%- set image_count.value = image_count.value + 1 -%}\n\t\t\t\t{%- if add_vision_id -%}\n\t\t\t\t\t{{- \"Picture \" -}}\n\t\t\t\t\t{{- image_count.value -}}\n\t\t\t\t\t{{- \": \" -}}\n\t\t\t\t{%- endif -%}\n\t\t\t\t{{- \"<|vision_start|><|image_pad|><|vision_end|>\" -}}\n\t\t\t{%- elif content[\"type\"] == \"video\" or \"video\" in content -%}\n\t\t\t\t{%- set video_count.value = video_count.value + 1 -%}\n\t\t\t\t{%- if add_vision_id -%}\n\t\t\t\t\t{{- \"Video \" -}}\n\t\t\t\t\t{{- video_count.value -}}\n\t\t\t\t\t{{- \": \" -}}\n\t\t\t\t{%- endif -%}\n\t\t\t\t{{- \"<|vision_start|><|video_pad|><|vision_end|>\" -}}\n\t\t\t{%- elif \"text\" in content -%}\n\t\t\t\t{{- content[\"text\"]|string -}}\n\t\t\t\t{%- if content[\"text\"]|length != 0 -%}\n\t\t\t\t\t{%- set text_count.value = text_count.value + 1 -%}\n\t\t\t\t{%- endif -%}\n\t\t\t{%- endif -%}\n\t\t{%- endfor -%}\n\t\t{#- If text field seen, add a newline #}\n\t\t{%- if text_count.value != 0 -%}\n\t\t\t{{- \"\\n\" -}}\n\t\t{%- endif -%}\n\t\t{{- \"Extract the text from the above document as if you were reading it naturally. Return the tables in html format. Return the equations in LaTeX representation. If there is an image in the document and image caption is not present, add a small description of the image inside the <img></img> tag; otherwise, add the image caption inside <img></img>. Watermarks should be wrapped in brackets. Ex: <watermark>OFFICIAL COPY</watermark>. Page numbers should be wrapped in brackets. Ex: <page_number>14</page_number> or <page_number>9/22</page_number>. Prefer using ☐ and ☑ for check boxes.\" -}}\n\t\t{{- \"<|im_end|>\\n\" -}}\n\t{%- endif -%}\n{%- endfor -%}\n{%- if add_generation_prompt -%}\n\t{{- \"<|im_start|>assistant\\n\" -}}\n{%- endif -%}\n{#- Copyright 2025-present the Unsloth team. All rights reserved. #}\n{#- Licensed under the Apache License, Version 2.0 (the \"License\") #}",
+      "eos_token": "<|im_end|>",
+      "totalFileSize": 6178317248
+    },
+    "siblings": [
+      {
+        "rfilename": ".gitattributes"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-BF16.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-IQ4_NL.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-IQ4_XS.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-Q2_K.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-Q2_K_L.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-Q3_K_M.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-Q3_K_S.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-Q4_0.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-Q4_1.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-Q4_K_M.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-Q4_K_S.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-Q5_K_M.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-Q5_K_S.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-Q6_K.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-Q8_0.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-UD-IQ1_M.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-UD-IQ1_S.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-UD-IQ2_M.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-UD-IQ2_XXS.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-UD-IQ3_XXS.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-UD-Q2_K_XL.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-UD-Q3_K_XL.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-UD-Q4_K_XL.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-UD-Q5_K_XL.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-UD-Q6_K_XL.gguf"
+      },
+      {
+        "rfilename": "Nanonets-OCR-s-UD-Q8_K_XL.gguf"
+      },
+      {
+        "rfilename": "README.md"
+      },
+      {
+        "rfilename": "imatrix_unsloth.dat"
+      },
+      {
+        "rfilename": "mmproj-BF16.gguf"
+      },
+      {
+        "rfilename": "mmproj-F16.gguf"
+      },
+      {
+        "rfilename": "mmproj-F32.gguf"
+      },
+      {
+        "rfilename": "params"
+      },
+      {
+        "rfilename": "system"
+      },
+      {
+        "rfilename": "template"
+      }
+    ],
+    "spaces": [],
+    "createdAt": "2025-06-16T10:35:11.000Z",
+    "usedStorage": 163264540416
+  },
+  "unsloth/whisper-large-v3": {
+    "_id": "68246f07ecb440d9e548f35a",
+    "id": "unsloth/whisper-large-v3",
+    "private": false,
+    "pipeline_tag": "automatic-speech-recognition",
+    "tags": [
+      "safetensors",
+      "whisper",
+      "audio",
+      "automatic-speech-recognition",
+      "hf-asr-leaderboard",
+      "unsloth",
+      "en",
+      "zh",
+      "de",
+      "es",
+      "ru",
+      "ko",
+      "fr",
+      "ja",
+      "pt",
+      "tr",
+      "pl",
+      "ca",
+      "nl",
+      "ar",
+      "sv",
+      "it",
+      "id",
+      "hi",
+      "fi",
+      "vi",
+      "he",
+      "uk",
+      "el",
+      "ms",
+      "cs",
+      "ro",
+      "da",
+      "hu",
+      "ta",
+      "no",
+      "th",
+      "ur",
+      "hr",
+      "bg",
+      "lt",
+      "la",
+      "mi",
+      "ml",
+      "cy",
+      "sk",
+      "te",
+      "fa",
+      "lv",
+      "bn",
+      "sr",
+      "az",
+      "sl",
+      "kn",
+      "et",
+      "mk",
+      "br",
+      "eu",
+      "is",
+      "hy",
+      "ne",
+      "mn",
+      "bs",
+      "kk",
+      "sq",
+      "sw",
+      "gl",
+      "mr",
+      "pa",
+      "si",
+      "km",
+      "sn",
+      "yo",
+      "so",
+      "af",
+      "oc",
+      "ka",
+      "be",
+      "tg",
+      "sd",
+      "gu",
+      "am",
+      "yi",
+      "lo",
+      "uz",
+      "fo",
+      "ht",
+      "ps",
+      "tk",
+      "nn",
+      "mt",
+      "sa",
+      "lb",
+      "my",
+      "bo",
+      "tl",
+      "mg",
+      "as",
+      "tt",
+      "haw",
+      "ln",
+      "ha",
+      "ba",
+      "jw",
+      "su",
+      "arxiv:2212.04356",
+      "base_model:openai/whisper-large-v3",
+      "base_model:finetune:openai/whisper-large-v3",
+      "license:apache-2.0",
+      "region:us"
+    ],
+    "downloads": 3201,
+    "likes": 18,
+    "modelId": "unsloth/whisper-large-v3",
+    "author": "unsloth",
+    "sha": "1c3aae815bd9d41a1b611dd4dcad3835c9209263",
+    "lastModified": "2025-05-14T10:55:31.000Z",
+    "gated": false,
+    "disabled": false,
+    "widgetData": [
+      {
+        "example_title": "Librispeech sample 1",
+        "src": "https://cdn-media.huggingface.co/speech_samples/sample1.flac"
+      },
+      {
+        "example_title": "Librispeech sample 2",
+        "src": "https://cdn-media.huggingface.co/speech_samples/sample2.flac"
+      }
+    ],
+    "model-index": null,
+    "config": {
+      "architectures": [
+        "WhisperForConditionalGeneration"
+      ],
+      "model_type": "whisper",
+      "tokenizer_config": {
+        "bos_token": "<|endoftext|>",
+        "eos_token": "<|endoftext|>",
+        "pad_token": "<|endoftext|>",
+        "unk_token": "<|endoftext|>"
+      }
+    },
+    "cardData": {
+      "language": [
+        "en",
+        "zh",
+        "de",
+        "es",
+        "ru",
+        "ko",
+        "fr",
+        "ja",
+        "pt",
+        "tr",
+        "pl",
+        "ca",
+        "nl",
+        "ar",
+        "sv",
+        "it",
+        "id",
+        "hi",
+        "fi",
+        "vi",
+        "he",
+        "uk",
+        "el",
+        "ms",
+        "cs",
+        "ro",
+        "da",
+        "hu",
+        "ta",
+        "no",
+        "th",
+        "ur",
+        "hr",
+        "bg",
+        "lt",
+        "la",
+        "mi",
+        "ml",
+        "cy",
+        "sk",
+        "te",
+        "fa",
+        "lv",
+        "bn",
+        "sr",
+        "az",
+        "sl",
+        "kn",
+        "et",
+        "mk",
+        "br",
+        "eu",
+        "is",
+        "hy",
+        "ne",
+        "mn",
+        "bs",
+        "kk",
+        "sq",
+        "sw",
+        "gl",
+        "mr",
+        "pa",
+        "si",
+        "km",
+        "sn",
+        "yo",
+        "so",
+        "af",
+        "oc",
+        "ka",
+        "be",
+        "tg",
+        "sd",
+        "gu",
+        "am",
+        "yi",
+        "lo",
+        "uz",
+        "fo",
+        "ht",
+        "ps",
+        "tk",
+        "nn",
+        "mt",
+        "sa",
+        "lb",
+        "my",
+        "bo",
+        "tl",
+        "mg",
+        "as",
+        "tt",
+        "haw",
+        "ln",
+        "ha",
+        "ba",
+        "jw",
+        "su"
+      ],
+      "tags": [
+        "audio",
+        "automatic-speech-recognition",
+        "hf-asr-leaderboard",
+        "unsloth"
+      ],
+      "widget": [
+        {
+          "example_title": "Librispeech sample 1",
+          "src": "https://cdn-media.huggingface.co/speech_samples/sample1.flac"
+        },
+        {
+          "example_title": "Librispeech sample 2",
+          "src": "https://cdn-media.huggingface.co/speech_samples/sample2.flac"
+        }
+      ],
+      "pipeline_tag": "automatic-speech-recognition",
+      "license": "apache-2.0",
+      "base_model": [
+        "openai/whisper-large-v3"
+      ]
+    },
+    "siblings": [
+      {
+        "rfilename": ".gitattributes"
+      },
+      {
+        "rfilename": "README.md"
+      },
+      {
+        "rfilename": "added_tokens.json"
+      },
+      {
+        "rfilename": "config.json"
+      },
+      {
+        "rfilename": "generation_config.json"
+      },
+      {
+        "rfilename": "merges.txt"
+      },
+      {
+        "rfilename": "model.safetensors"
+      },
+      {
+        "rfilename": "normalizer.json"
+      },
+      {
+        "rfilename": "preprocessor_config.json"
+      },
+      {
+        "rfilename": "special_tokens_map.json"
+      },
+      {
+        "rfilename": "tokenizer_config.json"
+      },
+      {
+        "rfilename": "vocab.json"
+      }
+    ],
+    "spaces": [],
+    "createdAt": "2025-05-14T10:23:03.000Z",
+    "safetensors": {
+      "parameters": {
+        "F16": 1543490560
+      },
+      "total": 1543490560
+    },
+    "usedStorage": 3087130976
+  },
+  "unsloth/Spark-TTS-0.5B": {
+    "_id": "68261a989bc214d956351c6f",
+    "id": "unsloth/Spark-TTS-0.5B",
+    "private": false,
+    "pipeline_tag": "text-to-speech",
+    "tags": [
+      "safetensors",
+      "text-to-speech",
+      "en",
+      "zh",
+      "arxiv:2503.01710",
+      "base_model:SparkAudio/Spark-TTS-0.5B",
+      "base_model:finetune:SparkAudio/Spark-TTS-0.5B",
+      "license:cc-by-nc-sa-4.0",
+      "region:us"
+    ],
+    "downloads": 1410,
+    "likes": 15,
+    "modelId": "unsloth/Spark-TTS-0.5B",
+    "author": "unsloth",
+    "sha": "c80b03b63071ce0b4ee3ab1273d99f93fe7f5033",
+    "lastModified": "2025-05-15T21:48:25.000Z",
+    "gated": false,
+    "disabled": false,
+    "model-index": null,
+    "config": {},
+    "cardData": {
+      "license": "cc-by-nc-sa-4.0",
+      "language": [
+        "en",
+        "zh"
+      ],
+      "tags": [
+        "text-to-speech"
+      ],
+      "library_tag": "spark-tts",
+      "base_model": [
+        "SparkAudio/Spark-TTS-0.5B"
+      ]
+    },
+    "siblings": [
+      {
+        "rfilename": ".gitattributes"
+      },
+      {
+        "rfilename": "BiCodec/config.yaml"
+      },
+      {
+        "rfilename": "BiCodec/model.safetensors"
+      },
+      {
+        "rfilename": "LLM/added_tokens.json"
+      },
+      {
+        "rfilename": "LLM/config.json"
+      },
+      {
+        "rfilename": "LLM/merges.txt"
+      },
+      {
+        "rfilename": "LLM/model.safetensors"
+      },
+      {
+        "rfilename": "LLM/special_tokens_map.json"
+      },
+      {
+        "rfilename": "LLM/tokenizer.json"
+      },
+      {
+        "rfilename": "LLM/tokenizer_config.json"
+      },
+      {
+        "rfilename": "LLM/vocab.json"
+      },
+      {
+        "rfilename": "README.md"
+      },
+      {
+        "rfilename": "config.yaml"
+      },
+      {
+        "rfilename": "src/figures/gradio_TTS.png"
+      },
+      {
+        "rfilename": "src/figures/gradio_control.png"
+      },
+      {
+        "rfilename": "src/figures/infer_control.png"
+      },
+      {
+        "rfilename": "src/figures/infer_voice_cloning.png"
+      },
+      {
+        "rfilename": "src/logo/HKUST.jpg"
+      },
+      {
+        "rfilename": "src/logo/NPU.jpg"
+      },
+      {
+        "rfilename": "src/logo/NTU.jpg"
+      },
+      {
+        "rfilename": "src/logo/SJU.jpg"
+      },
+      {
+        "rfilename": "src/logo/SparkAudio.jpg"
+      },
+      {
+        "rfilename": "src/logo/SparkAudio2.jpg"
+      },
+      {
+        "rfilename": "src/logo/SparkTTS.jpg"
+      },
+      {
+        "rfilename": "src/logo/SparkTTS.png"
+      },
+      {
+        "rfilename": "src/logo/mobvoi.jpg"
+      },
+      {
+        "rfilename": "src/logo/mobvoi.png"
+      },
+      {
+        "rfilename": "wav2vec2-large-xlsr-53/README.md"
+      },
+      {
+        "rfilename": "wav2vec2-large-xlsr-53/config.json"
+      },
+      {
+        "rfilename": "wav2vec2-large-xlsr-53/preprocessor_config.json"
+      },
+      {
+        "rfilename": "wav2vec2-large-xlsr-53/pytorch_model.bin"
+      }
+    ],
+    "spaces": [],
+    "createdAt": "2025-05-15T16:47:20.000Z",
+    "usedStorage": 3937470455
+  },
+  "unsloth/DeepSeek-OCR": {
+    "_id": "68ff4ba4a82b55b2563b2b77",
+    "id": "unsloth/DeepSeek-OCR",
+    "private": false,
+    "pipeline_tag": "image-text-to-text",
+    "tags": [
+      "safetensors",
+      "deepseek_vl_v2",
+      "deepseek",
+      "unsloth",
+      "vision-language",
+      "ocr",
+      "custom_code",
+      "image-text-to-text",
+      "multilingual",
+      "arxiv:2510.18234",
+      "base_model:deepseek-ai/DeepSeek-OCR",
+      "base_model:finetune:deepseek-ai/DeepSeek-OCR",
+      "license:mit",
+      "region:us"
+    ],
+    "downloads": 818,
+    "likes": 40,
+    "modelId": "unsloth/DeepSeek-OCR",
+    "author": "unsloth",
+    "sha": "84cced885e9ae0de9f2307915a255ac04fd6e8ec",
+    "lastModified": "2026-06-16T03:08:16.000Z",
+    "gated": false,
+    "disabled": false,
+    "model-index": null,
+    "config": {
+      "architectures": [
+        "DeepseekOCRForCausalLM"
+      ],
+      "auto_map": {
+        "AutoConfig": "modeling_deepseekocr.DeepseekOCRConfig",
+        "AutoModel": "modeling_deepseekocr.DeepseekOCRForCausalLM"
+      },
+      "model_type": "deepseek_vl_v2",
+      "num_experts_per_tok": 6,
+      "tokenizer_config": {
+        "bos_token": "<｜begin▁of▁sentence｜>",
+        "eos_token": "<｜end▁of▁sentence｜>",
+        "pad_token": "<｜▁pad▁｜>",
+        "unk_token": null,
+        "use_default_system_prompt": false
+      }
+    },
+    "cardData": {
+      "base_model": [
+        "deepseek-ai/DeepSeek-OCR"
+      ],
+      "pipeline_tag": "image-text-to-text",
+      "language": [
+        "multilingual"
+      ],
+      "tags": [
+        "deepseek",
+        "unsloth",
+        "vision-language",
+        "ocr",
+        "custom_code"
+      ],
+      "license": "mit"
+    },
+    "siblings": [
+      {
+        "rfilename": ".gitattributes"
+      },
+      {
+        "rfilename": "LICENSE"
+      },
+      {
+        "rfilename": "README.md"
+      },
+      {
+        "rfilename": "assets/fig1.png"
+      },
+      {
+        "rfilename": "assets/show1.jpg"
+      },
+      {
+        "rfilename": "assets/show2.jpg"
+      },
+      {
+        "rfilename": "assets/show3.jpg"
+      },
+      {
+        "rfilename": "assets/show4.jpg"
+      },
+      {
+        "rfilename": "config.json"
+      },
+      {
+        "rfilename": "configuration_deepseek_v2.py"
+      },
+      {
+        "rfilename": "conversation.py"
+      },
+      {
+        "rfilename": "deepencoder.py"
+      },
+      {
+        "rfilename": "model-00001-of-000001.safetensors"
+      },
+      {
+        "rfilename": "model.safetensors.index.json"
+      },
+      {
+        "rfilename": "modeling_deepseekocr.py"
+      },
+      {
+        "rfilename": "modeling_deepseekv2.py"
+      },
+      {
+        "rfilename": "processor_config.json"
+      },
+      {
+        "rfilename": "special_tokens_map.json"
+      },
+      {
+        "rfilename": "tokenizer.json"
+      },
+      {
+        "rfilename": "tokenizer_config.json"
+      }
+    ],
+    "spaces": [
+      "emadahmed97/arabic-ocr-trainer"
+    ],
+    "createdAt": "2025-10-27T10:38:28.000Z",
+    "safetensors": {
+      "parameters": {
+        "BF16": 3336106240
+      },
+      "total": 3336106240
+    },
+    "usedStorage": 6673791863
+  },
+  "unsloth/Llama-3.2-11B-Vision-Instruct": {
+    "_id": "66f466f8bd2c3cdf91d49f7d",
+    "id": "unsloth/Llama-3.2-11B-Vision-Instruct",
+    "private": false,
+    "pipeline_tag": "image-text-to-text",
+    "library_name": "transformers",
+    "tags": [
+      "transformers",
+      "safetensors",
+      "mllama",
+      "image-text-to-text",
+      "llama-3",
+      "llama",
+      "meta",
+      "facebook",
+      "unsloth",
+      "multimodal",
+      "vision",
+      "pytorch",
+      "conversational",
+      "en",
+      "base_model:meta-llama/Llama-3.2-11B-Vision-Instruct",
+      "base_model:finetune:meta-llama/Llama-3.2-11B-Vision-Instruct",
+      "license:llama3.2",
+      "text-generation-inference",
+      "endpoints_compatible",
+      "deploy:azure",
+      "region:us"
+    ],
+    "downloads": 7385,
+    "likes": 89,
+    "modelId": "unsloth/Llama-3.2-11B-Vision-Instruct",
+    "author": "unsloth",
+    "sha": "677b0c1b7008230a0fb88708c5550748e72b9a83",
+    "lastModified": "2024-12-10T02:49:13.000Z",
+    "gated": false,
+    "disabled": false,
+    "widgetData": [
+      {
+        "text": "Hi, what can you help me with?"
+      },
+      {
+        "text": "What is 84 * 3 / 2?"
+      },
+      {
+        "text": "Tell me an interesting fact about the universe!"
+      },
+      {
+        "text": "Explain quantum computing in simple terms."
+      }
+    ],
+    "model-index": null,
+    "config": {
+      "architectures": [
+        "MllamaForConditionalGeneration"
+      ],
+      "model_type": "mllama",
+      "processor_config": {
+        "chat_template": "{{- bos_token }}\n{%- if custom_tools is defined %}\n    {%- set tools = custom_tools %}\n{%- endif %}\n{%- if not tools_in_user_message is defined %}\n    {%- set tools_in_user_message = true %}\n{%- endif %}\n{%- if not date_string is defined %}\n    {%- if strftime_now is defined %}\n        {%- set date_string = strftime_now(\"%d %b %Y\") %}\n    {%- else %}\n        {%- set date_string = \"26 Jul 2024\" %}\n    {%- endif %}\n{%- endif %}\n{%- if not tools is defined %}\n    {%- set tools = none %}\n{%- endif %}\n\n{#- This block extracts the system message, so we can slot it into the right place. #}\n{%- if messages[0]['role'] == 'system' %}\n    {%- set system_message = messages[0]['content']|trim %}\n    {%- set messages = messages[1:] %}\n{%- else %}\n    {%- set system_message = \"\" %}\n{%- endif %}\n\n{#- Find out if there are any images #}\n{% set image_ns = namespace(has_images=false) %}      \n{%- for message in messages %}\n    {%- for content in message['content'] %}\n        {%- if content['type'] == 'image' %}\n            {%- set image_ns.has_images = true %}\n        {%- endif %}\n    {%- endfor %}\n{%- endfor %}\n\n{#- Error out if there are images and system message #}\n{%- if image_ns.has_images and not system_message == \"\" %}\n    {{- raise_exception(\"Prompting with images is incompatible with system messages.\") }}\n{%- endif %}\n\n{#- System message if there are no images #}\n{%- if not image_ns.has_images %}\n    {{- \"<|start_header_id|>system<|end_header_id|>\\n\\n\" }}\n    {%- if tools is not none %}\n        {{- \"Environment: ipython\\n\" }}\n    {%- endif %}\n    {{- \"Cutting Knowledge Date: December 2023\\n\" }}\n    {{- \"Today Date: \" + date_string + \"\\n\\n\" }}\n    {%- if tools is not none and not tools_in_user_message %}\n        {{- \"You have access to the following functions. To call a function, please respond with JSON for a function call.\" }}\n        {{- 'Respond in the format {\"name\": function name, \"parameters\": dictionary of argument name and its value}.' }}\n        {{- \"Do not use variables.\\n\\n\" }}\n        {%- for t in tools %}\n            {{- t | tojson(indent=4) }}\n            {{- \"\\n\\n\" }}\n        {%- endfor %}\n    {%- endif %}\n    {{- system_message }}\n    {{- \"<|eot_id|>\" }}\n{%- endif %}\n\n{#- Custom tools are passed in a user message with some extra guidance #}\n{%- if tools_in_user_message and not tools is none %}\n    {#- Extract the first user message so we can plug it in here #}\n    {%- if messages | length != 0 %}\n        {%- set first_user_message = messages[0]['content']|trim %}\n        {%- set messages = messages[1:] %}\n    {%- else %}\n        {{- raise_exception(\"Cannot put tools in the first user message when there's no first user message!\") }}\n{%- endif %}\n    {{- '<|start_header_id|>user<|end_header_id|>\\n\\n' -}}\n    {{- \"Given the following functions, please respond with a JSON for a function call \" }}\n    {{- \"with its proper arguments that best answers the given prompt.\\n\\n\" }}\n    {{- 'Respond in the format {\"name\": function name, \"parameters\": dictionary of argument name and its value}.' }}\n    {{- \"Do not use variables.\\n\\n\" }}\n    {%- for t in tools %}\n        {{- t | tojson(indent=4) }}\n        {{- \"\\n\\n\" }}\n    {%- endfor %}\n    {{- first_user_message + \"<|eot_id|>\"}}\n{%- endif %}\n\n{%- for message in messages %}\n    {%- if not (message.role == 'ipython' or message.role == 'tool' or 'tool_calls' in message) %}\n    {{- '<|start_header_id|>' + message['role'] + '<|end_header_id|>\\n\\n' }}\n        {%- if message['content'] is string %}\n            {{- message['content'] }}\n        {%- else %}\n            {%- for content in message['content'] %}\n                {%- if content['type'] == 'image' %}\n                    {{- '<|image|>' }}\n                {%- elif content['type'] == 'text' %}\n                    {{- content['text'] }}\n                {%- endif %}\n            {%- endfor %}\n        {%- endif %}\n        {{- '<|eot_id|>' }}\n    {%- elif 'tool_calls' in message %}\n        {%- if not message.tool_calls|length == 1 %}\n            {{- raise_exception(\"This model only supports single tool-calls at once!\") }}\n        {%- endif %}\n        {%- set tool_call = message.tool_calls[0].function %}\n        {{- '<|start_header_id|>assistant<|end_header_id|>\\n\\n' -}}\n        {{- '{\"name\": \"' + tool_call.name + '\", ' }}\n        {{- '\"parameters\": ' }}\n        {{- tool_call.arguments | tojson }}\n        {{- \"}\" }}\n        {{- \"<|eot_id|>\" }}\n    {%- elif message.role == \"tool\" or message.role == \"ipython\" %}\n        {{- \"<|start_header_id|>ipython<|end_header_id|>\\n\\n\" }}\n        {%- if message.content is mapping or message.content is iterable %}\n            {{- message.content | tojson }}\n        {%- else %}\n            {{- message.content }}\n        {%- endif %}\n        {{- \"<|eot_id|>\" }}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- '<|start_header_id|>assistant<|end_header_id|>\\n\\n' }}\n{%- endif %}\n"
+      },
+      "tokenizer_config": {
+        "bos_token": "<|begin_of_text|>",
+        "chat_template": "{{- bos_token }}\n{%- if custom_tools is defined %}\n    {%- set tools = custom_tools %}\n{%- endif %}\n{%- if not tools_in_user_message is defined %}\n    {%- set tools_in_user_message = true %}\n{%- endif %}\n{%- if not date_string is defined %}\n    {%- if strftime_now is defined %}\n        {%- set date_string = strftime_now(\"%d %b %Y\") %}\n    {%- else %}\n        {%- set date_string = \"26 Jul 2024\" %}\n    {%- endif %}\n{%- endif %}\n{%- if not tools is defined %}\n    {%- set tools = none %}\n{%- endif %}\n\n{#- This block extracts the system message, so we can slot it into the right place. #}\n{%- if messages[0]['role'] == 'system' %}\n    {%- set system_message = messages[0]['content']|trim %}\n    {%- set messages = messages[1:] %}\n{%- else %}\n    {%- set system_message = \"\" %}\n{%- endif %}\n\n{#- Find out if there are any images #}\n{% set image_ns = namespace(has_images=false) %}      \n{%- for message in messages %}\n    {%- for content in message['content'] %}\n        {%- if content['type'] == 'image' %}\n            {%- set image_ns.has_images = true %}\n        {%- endif %}\n    {%- endfor %}\n{%- endfor %}\n\n{#- Error out if there are images and system message #}\n{%- if image_ns.has_images and not system_message == \"\" %}\n    {{- raise_exception(\"Prompting with images is incompatible with system messages.\") }}\n{%- endif %}\n\n{#- System message if there are no images #}\n{%- if not image_ns.has_images %}\n    {{- \"<|start_header_id|>system<|end_header_id|>\\n\\n\" }}\n    {%- if tools is not none %}\n        {{- \"Environment: ipython\\n\" }}\n    {%- endif %}\n    {{- \"Cutting Knowledge Date: December 2023\\n\" }}\n    {{- \"Today Date: \" + date_string + \"\\n\\n\" }}\n    {%- if tools is not none and not tools_in_user_message %}\n        {{- \"You have access to the following functions. To call a function, please respond with JSON for a function call.\" }}\n        {{- 'Respond in the format {\"name\": function name, \"parameters\": dictionary of argument name and its value}.' }}\n        {{- \"Do not use variables.\\n\\n\" }}\n        {%- for t in tools %}\n            {{- t | tojson(indent=4) }}\n            {{- \"\\n\\n\" }}\n        {%- endfor %}\n    {%- endif %}\n    {{- system_message }}\n    {{- \"<|eot_id|>\" }}\n{%- endif %}\n\n{#- Custom tools are passed in a user message with some extra guidance #}\n{%- if tools_in_user_message and not tools is none %}\n    {#- Extract the first user message so we can plug it in here #}\n    {%- if messages | length != 0 %}\n        {%- set first_user_message = messages[0]['content']|trim %}\n        {%- set messages = messages[1:] %}\n    {%- else %}\n        {{- raise_exception(\"Cannot put tools in the first user message when there's no first user message!\") }}\n{%- endif %}\n    {{- '<|start_header_id|>user<|end_header_id|>\\n\\n' -}}\n    {{- \"Given the following functions, please respond with a JSON for a function call \" }}\n    {{- \"with its proper arguments that best answers the given prompt.\\n\\n\" }}\n    {{- 'Respond in the format {\"name\": function name, \"parameters\": dictionary of argument name and its value}.' }}\n    {{- \"Do not use variables.\\n\\n\" }}\n    {%- for t in tools %}\n        {{- t | tojson(indent=4) }}\n        {{- \"\\n\\n\" }}\n    {%- endfor %}\n    {{- first_user_message + \"<|eot_id|>\"}}\n{%- endif %}\n\n{%- for message in messages %}\n    {%- if not (message.role == 'ipython' or message.role == 'tool' or 'tool_calls' in message) %}\n    {{- '<|start_header_id|>' + message['role'] + '<|end_header_id|>\\n\\n' }}\n        {%- if message['content'] is string %}\n            {{- message['content'] }}\n        {%- else %}\n            {%- for content in message['content'] %}\n                {%- if content['type'] == 'image' %}\n                    {{- '<|image|>' }}\n                {%- elif content['type'] == 'text' %}\n                    {{- content['text'] }}\n                {%- endif %}\n            {%- endfor %}\n        {%- endif %}\n        {{- '<|eot_id|>' }}\n    {%- elif 'tool_calls' in message %}\n        {%- if not message.tool_calls|length == 1 %}\n            {{- raise_exception(\"This model only supports single tool-calls at once!\") }}\n        {%- endif %}\n        {%- set tool_call = message.tool_calls[0].function %}\n        {{- '<|start_header_id|>assistant<|end_header_id|>\\n\\n' -}}\n        {{- '{\"name\": \"' + tool_call.name + '\", ' }}\n        {{- '\"parameters\": ' }}\n        {{- tool_call.arguments | tojson }}\n        {{- \"}\" }}\n        {{- \"<|eot_id|>\" }}\n    {%- elif message.role == \"tool\" or message.role == \"ipython\" %}\n        {{- \"<|start_header_id|>ipython<|end_header_id|>\\n\\n\" }}\n        {%- if message.content is mapping or message.content is iterable %}\n            {{- message.content | tojson }}\n        {%- else %}\n            {{- message.content }}\n        {%- endif %}\n        {{- \"<|eot_id|>\" }}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- '<|start_header_id|>assistant<|end_header_id|>\\n\\n' }}\n{%- endif %}\n",
+        "eos_token": "<|eot_id|>",
+        "pad_token": "<|finetune_right_pad_id|>",
+        "unk_token": null
+      }
+    },
+    "cardData": {
+      "base_model": "meta-llama/Llama-3.2-11B-Vision-Instruct",
+      "language": [
+        "en"
+      ],
+      "library_name": "transformers",
+      "license": "llama3.2",
+      "tags": [
+        "llama-3",
+        "llama",
+        "meta",
+        "facebook",
+        "unsloth",
+        "transformers",
+        "multimodal",
+        "vision",
+        "pytorch"
+      ]
+    },
+    "transformersInfo": {
+      "auto_model": "AutoModelForMultimodalLM",
+      "pipeline_tag": "image-text-to-text",
+      "processor": "AutoProcessor"
+    },
+    "siblings": [
+      {
+        "rfilename": ".gitattributes"
+      },
+      {
+        "rfilename": "README.md"
+      },
+      {
+        "rfilename": "chat_template.json"
+      },
+      {
+        "rfilename": "config.json"
+      },
+      {
+        "rfilename": "generation_config.json"
+      },
+      {
+        "rfilename": "model-00001-of-00005.safetensors"
+      },
+      {
+        "rfilename": "model-00002-of-00005.safetensors"
+      },
+      {
+        "rfilename": "model-00003-of-00005.safetensors"
+      },
+      {
+        "rfilename": "model-00004-of-00005.safetensors"
+      },
+      {
+        "rfilename": "model-00005-of-00005.safetensors"
+      },
+      {
+        "rfilename": "model.safetensors.index.json"
+      },
+      {
+        "rfilename": "preprocessor_config.json"
+      },
+      {
+        "rfilename": "special_tokens_map.json"
+      },
+      {
+        "rfilename": "tokenizer.json"
+      },
+      {
+        "rfilename": "tokenizer_config.json"
+      }
+    ],
+    "spaces": [
+      "Hammedalmodel/handwritten_to_text",
+      "ZennyKenny/note-to-text",
+      "John6666/llama_test",
+      "saakshigupta/deepfake_detection_uq",
+      "Aekanun/DocterXray-v1.2",
+      "forestav/radiography_helper",
+      "Sebukpor/finetuned_llama_3.2_11B",
+      "saakshigupta/deepfake-explainer-app",
+      "deepfakedetection/deepfake_uq",
+      "gustavodasdas/handwritten_to_text",
+      "drg31/deepfake_detection_uq",
+      "alinasdkey/alina-unslothPret",
+      "om440/handwritten-to-text-fine-tunned",
+      "om440/llama-vision-fine-tuned",
+      "om440/test",
+      "om440/test2",
+      "om440/InterfaceOCR",
+      "om440/test9",
+      "om440/test-boutton-save",
+      "AstartesDominatis/handwritten_to_text",
+      "y9rabbito/sentiment-classifier",
+      "wheattoast11/unsloth-training-hub",
+      "kalla-leela-vardhan/purepic",
+      "suitedofficial/clario",
+      "GovindMajhi/qskipper-checkin"
+    ],
+    "createdAt": "2024-09-25T19:39:36.000Z",
+    "safetensors": {
+      "parameters": {
+        "BF16": 10670220835
+      },
+      "total": 10670220835
+    },
+    "usedStorage": 40925409822
+  }
+}

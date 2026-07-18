@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}Catalog · UnslothBench{% endblock %}
+
+{% block header_extra %}
+  <div class="stats">
+    {% if stats %}
+      <span class="pill">{{ stats.models }} models</span>
+      <span class="pill">{{ stats.quant_variants }} quants</span>
+      {% if stats.last_crawl %}
+        <span class="pill">last crawl: {{ stats.last_crawl.status }}</span>
+      {% else %}
+        <span class="pill">no crawl yet</span>
+      {% endif %}
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block content %}
+<div class="layout">
+  <aside class="filters">
+    <form id="filter-form"
+          hx-get="/catalog/api/table"
+          hx-target="#rows"
+          hx-trigger="change, submit"
+          hx-include="this"
+          hx-push-url="/catalog">
+
+      <div class="group">
+        <h3>Categories</h3>
+        {# Sentinel: if the user unticks every checkbox, the form still sends
+           categories= (empty) so the backend treats it as "no filter" rather
+           than "no key → default ['agentic']". When at least one box is ticked,
+           the browser sends multiple `categories=` pairs and the sentinel is
+           ignored as an empty string by the parser. #}
+        <input type="hidden" name="categories" value="">
+        {% for cat in categories %}
+          {% set url_cats = request.query_params.getlist('categories') %}
+          {# Default-checked when URL has no categories param at all: agentic. #}
+          {% set is_checked = (cat in url_cats) or
+                              (not url_cats and cat == 'agentic') %}
+          <label>
+            <input type="checkbox" name="categories" value="{{ cat }}"
+                   {% if is_checked %}checked{% endif %}>
+            <span>{{ cat }}</span>
+          </label>
+        {% endfor %}
+      </div>
+
+      <div class="group">
+        <h3>Family</h3>
+        <select name="family">
+          <option value="">(any)</option>
+          {% for fam in families %}
+            <option value="{{ fam.family }}"
+                    {% if request.query_params.get('family') == fam.family %}selected{% endif %}>
+              {{ fam.family }} ({{ fam.n }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="group">
+        <h3>Pipeline tag</h3>
+        <select name="pipeline_tag">
+          <option value="">(any)</option>
+          {% for p in pipeline_tags %}
+            <option value="{{ p.pipeline_tag }}"
+                    {% if request.query_params.get('pipeline_tag') == p.pipeline_tag %}selected{% endif %}>
+              {{ p.pipeline_tag }} ({{ p.n }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="group">
+        <h3>Params (B)</h3>
+        <div class="row2">
+          <input type="number" name="min_params_b" placeholder="min"
+                 value="{{ request.query_params.get('min_params_b', '') }}" min="0" step="0.1">
+          <input type="number" name="max_params_b" placeholder="max"
+                 value="{{ request.query_params.get('max_params_b', '') }}" min="0" step="0.1">
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Quant variant</h3>
+        <select name="quant">
+          <option value="">(any)</option>
+          {% for q in quants %}
+            <option value="{{ q.quant }}"
+                    {% if request.query_params.get('quant') == q.quant %}selected{% endif %}>
+              {{ q.quant }} ({{ q.n }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="group">
+        <h3>Size ranking</h3>
+        <div class="toggle">
+          <button type="button" data-size-toggle="no_quant">no quant</button>
+          <button type="button" data-size-toggle="with_quant">with quant</button>
+        </div>
+        <select name="size_quant" style="margin-top:6px;" title="which quant sizes to show">
+          <option value="Q4_K_M">Q4_K_M (default)</option>
+          {% for q in quants %}
+            {% if q.quant != 'Q4_K_M' %}
+              <option value="{{ q.quant }}"
+                      {% if request.query_params.get('size_quant') == q.quant %}selected{% endif %}>
+                {{ q.quant }}
+              </option>
+            {% endif %}
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="group">
+        <h3>Freshness</h3>
+        <label>not older than
+          {#- Default to 90 days when no value in URL (matches Filters default). -#}
+          {% set age_val = request.query_params.get('max_age_days') %}
+          <input type="number" name="max_age_days" placeholder="days" min="0"
+                 value="{{ age_val if age_val is not none and age_val != '' else '90' }}"
+                 style="width: 70px; margin-left: 6px;"> days
+        </label>
+        {#- "Any age" clears the window: sends max_age_days='' which the backend
+            interprets as "no freshness filter". -#}
+        <label style="margin-top:4px;">
+          <input type="checkbox" id="no-age-limit"
+                 {% if age_val == '' %}checked{% endif %}
+                 onchange="const inp=document.querySelector('input[name=max_age_days]'); if(this.checked){inp.value=''; inp.disabled=true;} else {inp.disabled=false; inp.value='90';}">
+          <span>any age</span>
+        </label>
+      </div>
+
+      <div class="group">
+        <button type="submit" style="width:100%; background: var(--accent); color: #06281b;
+               border: none; padding: 8px; border-radius: 6px; font-weight: 600; cursor: pointer;">
+          Apply filters
+        </button>
+      </div>
+    </form>
+  </aside>
+
+  <main class="content">
+    <div class="toolbar">
+      <span class="count" id="row-count">—</span>
+      <span class="spacer"></span>
+      <label class="dim" style="font-size: 12px;">sort:</label>
+      <select class="sort" name="sort" form="filter-form"
+              onchange="document.getElementById('filter-form').requestSubmit()">
+        <option value="downloads">Downloads</option>
+        <option value="likes">Likes</option>
+        <option value="trending">Trending</option>
+        <option value="size_no_quant">Size (no quant)</option>
+        <option value="size_with_quant">Size (with quant)</option>
+        <option value="created_at">Created date</option>
+        <option value="name">Name</option>
+      </select>
+      <label class="dim" style="font-size: 12px;">
+        <input type="checkbox" name="desc" form="filter-form" checked> desc
+      </label>
+      <span class="htmx-indicator" style="color: var(--accent);">⟳ loading…</span>
+    </div>
+
+    <table class="models">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Family</th>
+          <th>Categories</th>
+          <th class="num">Params</th>
+          <th class="num">Size (Q4_K_M)</th>
+          <th class="num">Quants</th>
+          <th class="num">↓</th>
+          <th class="num">♥</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody id="rows"
+             hx-get="/catalog/api/table"
+             hx-trigger="load"
+             hx-indicator="find .htmx-indicator">
+        <tr><td colspan="9" class="empty">Loading…</td></tr>
+      </tbody>
+    </table>
+  </main>
+</div>
+
+<script>
+  // Size toggle buttons drive the hidden `sort` select + size_quant.
+  document.querySelectorAll('[data-size-toggle]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelector('select.sort').value = 'size_' + btn.dataset.sizeToggle;
+      document.querySelectorAll('[data-size-toggle]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('filter-form').requestSubmit();
+    });
+  });
+  // reflect current sort from URL into the select on load.
+  // When ?sort is absent, default to size_with_quant (matches Filters default).
+  (function() {
+    const params = new URLSearchParams(location.search);
+    const sort = params.get('sort') || 'size_with_quant';
+    document.querySelector('select.sort').value = sort;
+  })();
+</script>
+{% endblock %}
