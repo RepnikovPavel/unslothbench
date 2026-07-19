@@ -2,7 +2,7 @@
 # Builder installs pure-Python deps into a clean prefix; the final image copies
 # the deps + the application source and runs uvicorn directly.
 #
-# Build:  docker build --network=host -t unslothbench .
+# Build:  docker build -t unslothbench .
 # Run:    docker compose up -d
 #
 FROM python:3.12-slim AS builder
@@ -41,9 +41,9 @@ RUN mkdir -p /app/data
 
 EXPOSE 8000
 
-# Healthcheck follows PORT so host-network deploys (PORT=48231) stay healthy.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD python -c "import os,urllib.request; p=os.environ.get('PORT','8000'); urllib.request.urlopen(f'http://127.0.0.1:{p}/catalog', timeout=4).read()" || exit 1
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/catalog', timeout=4).read()" || exit 1
 
-# Honor HOST/PORT env (compose sets PORT=${HOST_PORT:-48231} under host networking).
-CMD ["sh", "-c", "exec uvicorn web.app:app --host ${HOST:-0.0.0.0} --port ${PORT:-8000}"]
+# Run uvicorn directly. PYTHONPATH points at dont_read_me_src/ so the import
+# path is `web.app:app` / `subsystems.catalog.*` — same as in dev.
+CMD ["uvicorn", "web.app:app", "--host", "0.0.0.0", "--port", "8000"]
