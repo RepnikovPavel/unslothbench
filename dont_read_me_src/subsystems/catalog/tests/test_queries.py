@@ -232,6 +232,52 @@ def test_filters_from_query_dict(data_dir):
     assert f.desc is True
 
 
+def test_from_query_multi_value_categories_list_preserved():
+    """HTML multi-checkbox posts categories as a list — must not last-wins."""
+    f = queries.Filters.from_query({
+        "categories": ["", "agentic", "vlm", "coding"],  # sentinel + three boxes
+    })
+    assert f.categories == ["agentic", "vlm", "coding"]
+
+
+def test_from_query_desc_on_html_checkbox_is_descending():
+    """Checked HTML checkbox sends desc=on (not 1/true) — must sort desc."""
+    f = queries.Filters.from_query({"desc": "on", "sort": "downloads"})
+    assert f.desc is True
+
+
+def test_from_query_desc_false_when_explicitly_off():
+    f = queries.Filters.from_query({"desc": "0"})
+    assert f.desc is False
+
+
+def test_query_params_to_dict_keeps_multi_categories():
+    """Simulate Starlette QueryParams multi-items for categories."""
+    from starlette.datastructures import QueryParams
+
+    qp = QueryParams("categories=&categories=agentic&categories=vlm&desc=on")
+    collapsed = dict(qp)
+    assert collapsed.get("categories") == "vlm"  # last-wins — the bug
+    multi = queries.query_params_to_dict(qp)
+    assert multi["categories"] == ["", "agentic", "vlm"]
+    f = queries.Filters.from_query(multi)
+    assert f.categories == ["agentic", "vlm"]
+    assert f.desc is True
+
+
+def test_default_and_cleared_filters_return_rows_on_seeded_db(data_dir):
+    """Seeded catalog: default agentic filter and cleared filters both non-empty."""
+    default_f = queries.Filters.from_query({})
+    default_rows = queries.filter_models(data_dir, default_f)
+    assert len(default_rows) >= 1
+    assert all("agentic" in r["categories"] for r in default_rows)
+
+    cleared = queries.Filters.from_query({"categories": "", "max_age_days": ""})
+    all_rows = queries.filter_models(data_dir, cleared)
+    assert len(all_rows) >= len(default_rows)
+    assert len(all_rows) == 4
+
+
 def test_distinct_families(data_dir):
     fams = queries.distinct_families(data_dir)
     names = {f["family"] for f in fams}

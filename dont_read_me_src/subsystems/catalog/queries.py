@@ -30,6 +30,39 @@ from typing import Any
 from subsystems.catalog import db
 
 
+def query_params_to_dict(query_params: Any) -> dict[str, Any]:
+    """Convert Starlette/FastAPI QueryParams into a dict that keeps multi-values.
+
+    `dict(request.query_params)` keeps only the *last* value for repeated keys
+    (e.g. categories=agentic&categories=vlm → only "vlm"). HTML multi-checkboxes
+    and the categories sentinel rely on the full list.
+    """
+    if query_params is None:
+        return {}
+    if isinstance(query_params, dict):
+        # Already a mapping — normalize multi-value lists but leave as-is.
+        return dict(query_params)
+    out: dict[str, Any] = {}
+    # Starlette QueryParams / MultiDict: keys() is unique; getlist returns all.
+    getlist = getattr(query_params, "getlist", None)
+    if callable(getlist):
+        for key in query_params.keys():
+            vals = list(getlist(key))
+            out[key] = vals if len(vals) > 1 else (vals[0] if vals else "")
+        return out
+    # Fallback: iterable of pairs
+    for key, value in query_params:
+        if key in out:
+            prev = out[key]
+            if isinstance(prev, list):
+                prev.append(value)
+            else:
+                out[key] = [prev, value]
+        else:
+            out[key] = value
+    return out
+
+
 @dataclass
 class Filters:
     # Default selected categories — 'agentic' is pre-checked so the landing view
@@ -53,12 +86,17 @@ class Filters:
 
     @classmethod
     def from_query(cls, q: dict[str, Any]) -> "Filters":
-        """Parse FastAPI QueryDict / dict of ?key=value into Filters."""
+        """Parse FastAPI QueryDict / dict of ?key=value into Filters.
+
+        `q` may contain multi-value lists (e.g. categories=['', 'agentic', 'vlm']
+        from HTML checkbox groups). Callers must not collapse multi-keys with
+        plain `dict(request.query_params)` — use `query_params_to_dict`.
+        """
         def _split(v) -> list[str]:
             if v is None:
                 return []
-            if isinstance(v, list):
-                return [x for x in v if x]
+            if isinstance(v, (list, tuple)):
+                return [str(x) for x in v if x not in (None, "")]
             return [x for x in str(v).split(",") if x]
 
         def _f(v, default=None):
@@ -76,6 +114,10 @@ class Filters:
                 return int(v)
             except (TypeError, ValueError):
                 return default
+
+        def _truthy_desc(v) -> bool:
+            # HTML checkbox checked value is "on"; also accept common truthies.
+            return str(v).lower() in ("1", "true", "yes", "on")
 
         # categories: special — key absent means "use default ['agentic']";
         # key present but empty means "no category filter" (user unticked it).
@@ -115,7 +157,9 @@ class Filters:
             # Respect ?sort= explicitly, otherwise default size_with_quant.
             sort=q.get("sort") or "size_with_quant",
             size_quant=q.get("size_quant"),
-            desc=str(q.get("desc", "1")).lower() in ("1", "true", "yes"),
+            # HTML checkboxes send "on" when checked; also accept 1/true/yes.
+            # Key absent → default descending (matches the checked "desc" UI default).
+            desc=_truthy_desc(q.get("desc")) if "desc" in q else True,
             limit=_i(q.get("limit"), 200) or 200,
             offset=_i(q.get("offset"), 0) or 0,
         )

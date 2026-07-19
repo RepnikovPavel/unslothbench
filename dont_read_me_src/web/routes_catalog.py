@@ -98,7 +98,8 @@ async def catalog_table(request: Request):
 
     Filter params are read from the query string (set by the form's hx-vals).
     """
-    f = queries.Filters.from_query(dict(request.query_params))
+    # Preserve multi-value keys (categories checkboxes); plain dict() last-wins.
+    f = queries.Filters.from_query(queries.query_params_to_dict(request.query_params))
     rows = queries.filter_models(DATA_DIR, f)
     total = len(rows)
     return _render(
