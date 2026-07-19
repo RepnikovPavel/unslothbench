@@ -1,13 +1,16 @@
 services:
   unslothbench:
-    build: .
+    build:
+      context: .
+      # Host network during build: some agent/CI hosts have broken Docker
+      # bridge DNS (pip cannot resolve pypi.org inside the build container).
+      network: host
     image: unslothbench:latest
     container_name: unslothbench
     restart: unless-stopped
-    ports:
-      # Host port 48231 — high non-conflicting port on the deploy host.
-      # Container always listens on 8000 internally.
-      - "${HOST_PORT:-48231}:8000"
+    # Host network: published ports return empty replies on some hosts
+    # (broken docker-proxy / bridge). Process binds HOST_PORT directly.
+    network_mode: host
     volumes:
       # Persist catalog.db across rebuilds / restarts
       - ./data:/app/data
@@ -21,8 +24,17 @@ services:
       FETCH_SIZES: ${FETCH_SIZES:-0}
       DATA_DIR: /app/data
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Listen on the same high port the host UI uses (default 48231).
+      PORT: ${HOST_PORT:-48231}
+      HOST: "0.0.0.0"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/catalog', timeout=4).read()"]
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import os,urllib.request; p=os.environ.get('PORT','8000'); urllib.request.urlopen(f'http://127.0.0.1:{p}/catalog', timeout=4).read()",
+        ]
       interval: 30s
       timeout: 5s
       retries: 3

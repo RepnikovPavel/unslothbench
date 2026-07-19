@@ -46,7 +46,10 @@ line-length = 100
 target-version = "py312"
 
 [tool.pytest.ini_options]
-testpaths = ["dont_read_me_src/subsystems/catalog/tests"]
+testpaths = [
+    "dont_read_me_src/subsystems/catalog/tests",
+    "dont_read_me_src/web/tests",
+]
 python_files = ["test_*.py"]
-# Tests import as `from subsystems.catalog import ...` — same as production code.
+# Tests import as `from subsystems.catalog import ...` / `from web.app import ...`.
 pythonpath = ["dont_read_me_src"]
